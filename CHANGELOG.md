@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Route defaults written under the same key by two different modifier classes on one route no longer silently keep the last value: route extraction (including `routing-attributes:cache:warmup`) now fails with `InvalidRouteDefinitionException`. The same modifier class may still override its own keys (method over class, later over earlier). Applications that relied on the previous last-wins behavior across different modifiers must give one of the options a distinct key.
 
+### Changed
+
+- Removed redundant reflection type checks in method signature validation flagged by PHPStan 2.4 (intersection type members are always named types); behavior is unchanged.
+
 ## [1.5.0] - 2026-11-21
 
 ### Changed
