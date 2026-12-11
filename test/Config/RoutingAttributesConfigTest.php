@@ -9,6 +9,9 @@ use PHPUnit\Framework\TestCase;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 
+use function hash;
+use function serialize;
+
 final class RoutingAttributesConfigTest extends TestCase
 {
     public function testParsesValidConfiguration(): void
@@ -702,5 +705,27 @@ final class RoutingAttributesConfigTest extends TestCase
                 'App\A' => 1,
             ]),
         );
+    }
+
+    public function testCacheFingerprintWithoutModifierPrioritiesMatchesPreviousFormat(): void
+    {
+        $config = RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'classes' => ['App\Handler\PingHandler'],
+            ],
+        ]);
+
+        // Artifacts warmed before modifier priorities existed must stay valid for applications that do not use them.
+        self::assertSame(hash('sha256', serialize([
+            'classes'                          => ['App\Handler\PingHandler'],
+            'duplicate_strategy'               => 'throw',
+            'handlers_mode'                    => 'psr15',
+            'discovery_enabled'                => false,
+            'discovery_paths'                  => [],
+            'discovery_strategy'               => 'token',
+            'discovery_psr4_mappings'          => [],
+            'discovery_psr4_fallback_to_token' => true,
+            'cache_release'                    => null,
+        ])), $config->cacheFingerprint());
     }
 }

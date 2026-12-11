@@ -101,7 +101,7 @@ final readonly class RoutingAttributesConfig
      */
     public function cacheFingerprint(): string
     {
-        return hash('sha256', serialize([
+        $routeProducingConfig = [
             'classes'                          => $this->classes,
             'duplicate_strategy'               => $this->duplicateStrategy,
             'handlers_mode'                    => $this->handlersMode,
@@ -111,8 +111,14 @@ final readonly class RoutingAttributesConfig
             'discovery_psr4_mappings'          => $this->discoveryPsr4Mappings,
             'discovery_psr4_fallback_to_token' => $this->discoveryPsr4FallbackToToken,
             'cache_release'                    => $this->cacheRelease,
-            'modifier_priorities'              => $this->modifierPriorities,
-        ]));
+        ];
+
+        // Omitted when unset so artifacts warmed before this option existed stay valid.
+        if ([] !== $this->modifierPriorities) {
+            $routeProducingConfig['modifier_priorities'] = $this->modifierPriorities;
+        }
+
+        return hash('sha256', serialize($routeProducingConfig));
     }
 
     /**
