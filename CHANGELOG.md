@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [1.6.0] - 2026-12-11
 
+### Added
+
+- Optional `routing_attributes.modifier_priorities` configuration (modifier class => integer, higher runs earlier) orders middleware contributed by route attribute modifiers on each route. Unconfigured modifiers have priority `0` and equal priorities keep declaration order, so applications without this key behave as before. Middleware declared in route attributes and route defaults are not affected. The setting is part of the compiled cache fingerprint.
+
 ### Fixed
 
 - Route defaults written under the same key by two different modifier classes on one route no longer silently keep the last value: route extraction (including `routing-attributes:cache:warmup`) now fails with `InvalidRouteDefinitionException`. The same modifier class may still override its own keys (method over class, later over earlier). Applications that relied on the previous last-wins behavior across different modifiers must give one of the options a distinct key.
@@ -14,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Removed redundant reflection type checks in method signature validation flagged by PHPStan 2.4 (intersection type members are always named types); behavior is unchanged.
+- A test fixture method is no longer empty, so newer Rector releases keep the non-public method that the test exercises.
 
 ## [1.5.0] - 2026-11-21
 

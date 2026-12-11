@@ -59,6 +59,7 @@ The stable public API for `1.x` is:
   - `handlers.mode`
   - `override_mezzio_routes_list_command`
   - `route_list.classic_routes_middleware_display`
+  - `modifier_priorities`
   - `discovery.enabled`
   - `discovery.paths`
   - `discovery.strategy`
@@ -102,6 +103,7 @@ return [
             'mode' => 'psr15', // psr15|callable
         ],
         'override_mezzio_routes_list_command' => false,
+        'modifier_priorities' => [], // modifier class => int, higher runs earlier
         'route_list' => [
             'classic_routes_middleware_display' => 'upstream', // upstream|resolved
         ],
@@ -405,13 +407,36 @@ For a method route, incoming middleware runs in this order:
 
 1. Middleware from all class route attributes, in declaration order.
 2. Middleware from the method's route attribute.
-3. Middleware from class modifier attributes.
-4. Middleware from method modifier attributes.
-5. The handler method.
+3. Middleware from class and method modifier attributes, ordered by [`modifier_priorities`](#ordering-modifier-middleware) (higher first); equal or unconfigured priorities keep class-before-method declaration order.
+4. The handler method.
 
 Order within each middleware array is preserved. A modifier class may override its own defaults: a method-level modifier overrides the same modifier class on the class, and a later repeated modifier overrides an earlier one on the same target. Two different modifier classes that write the same default key on one route fail route extraction with `InvalidRouteDefinitionException`. Duplicate middleware entries remain separate pipeline entries.
 
 Inherited attributed methods remain routable on a concrete subclass and use that subclass's service ID. An override replaces the inherited method, so repeat its route/modifier attributes if it should remain routable. Class-level route and modifier attributes are read from the selected class, not inherited from its parent; inherited method modifiers are still read from the inherited method.
+
+### Ordering Modifier Middleware
+
+By default, modifier middleware runs in declaration order, so a route's behavior depends on how its attributes are arranged. An application can fix the order with `routing_attributes.modifier_priorities`, a map from modifier class name to integer:
+
+- a higher number runs earlier; a modifier class that is not listed has priority `0`;
+- equal priorities keep declaration order (class before method, top to bottom, and the order inside one modifier's `getMiddleware()`);
+- an aggregating modifier's unique middleware uses that modifier's priority;
+- classes are matched by exact name (a leading `\` is ignored); configured classes do not have to be installed;
+- middleware declared in route attributes (`middleware: [...]`) still runs first, and route defaults are not affected;
+- the map is part of the compiled cache fingerprint, so changing it rebuilds the artifact.
+
+Without this key, the order is unchanged. The priorities are an application decision rather than a package one, because only the application sees every installed modifier. A recommended setup for the sirix packages:
+
+```php
+'modifier_priorities' => [
+    \Sirix\Mezzio\Authentication\Attribute\Authenticated::class => 300,
+    \Sirix\Mezzio\Authentication\Attribute\GuestOnly::class     => 300,
+    \Sirix\Mezzio\Rbac\Attribute\Can::class                     => 200,
+    \Sirix\Mezzio\Valinor\Attribute\MapRequest::class           => 100,
+],
+```
+
+Authentication runs first, so anonymous clients never reach request validation, and RBAC sees the authenticated actor.
 
 ## Middleware Specifications
 
