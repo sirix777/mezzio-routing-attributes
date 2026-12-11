@@ -9,6 +9,10 @@ use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 use function array_key_exists;
 use function hash;
 use function is_array;
+use function is_int;
+use function is_string;
+use function ksort;
+use function ltrim;
 use function serialize;
 
 final readonly class RoutingAttributesConfig
@@ -30,6 +34,7 @@ final readonly class RoutingAttributesConfig
      * @param list<non-empty-string>                    $discoveryPaths
      * @param 'psr4'|'token'                            $discoveryStrategy
      * @param array<non-empty-string, non-empty-string> $discoveryPsr4Mappings
+     * @param array<non-empty-string, int>              $modifierPriorities    modifier class => priority, higher runs earlier
      */
     public function __construct(
         public array $classes,
@@ -44,7 +49,8 @@ final readonly class RoutingAttributesConfig
         public array $discoveryPaths,
         public string $discoveryStrategy,
         public array $discoveryPsr4Mappings,
-        public bool $discoveryPsr4FallbackToToken
+        public bool $discoveryPsr4FallbackToToken,
+        public array $modifierPriorities = []
     ) {}
 
     public static function fromRootConfig(mixed $config): self
@@ -81,7 +87,8 @@ final readonly class RoutingAttributesConfig
             discoveryPaths: $discovery['paths'],
             discoveryStrategy: $discovery['strategy'],
             discoveryPsr4Mappings: $discovery['psr4Mappings'],
-            discoveryPsr4FallbackToToken: $discovery['psr4FallbackToToken']
+            discoveryPsr4FallbackToToken: $discovery['psr4FallbackToToken'],
+            modifierPriorities: self::parseModifierPriorities($routingAttributesConfig)
         );
     }
 
@@ -104,7 +111,43 @@ final readonly class RoutingAttributesConfig
             'discovery_psr4_mappings'          => $this->discoveryPsr4Mappings,
             'discovery_psr4_fallback_to_token' => $this->discoveryPsr4FallbackToToken,
             'cache_release'                    => $this->cacheRelease,
+            'modifier_priorities'              => $this->modifierPriorities,
         ]));
+    }
+
+    /**
+     * @param array<string, mixed> $routingAttributesConfig
+     *
+     * @return array<non-empty-string, int> key-sorted so that config order does not affect the fingerprint
+     */
+    private static function parseModifierPriorities(array $routingAttributesConfig): array
+    {
+        $configured = $routingAttributesConfig['modifier_priorities'] ?? [];
+        if (! is_array($configured)) {
+            throw InvalidConfigurationException::invalidModifierPrioritiesType($configured);
+        }
+
+        $priorities = [];
+        foreach ($configured as $key => $priority) {
+            $className = is_string($key) ? ltrim($key, '\\') : '';
+            if ('' === $className) {
+                throw InvalidConfigurationException::invalidModifierPriorityClass($key);
+            }
+
+            if (array_key_exists($className, $priorities)) {
+                throw InvalidConfigurationException::duplicateModifierPriorityClass($className);
+            }
+
+            if (! is_int($priority)) {
+                throw InvalidConfigurationException::invalidModifierPriorityValue($className, $priority);
+            }
+
+            $priorities[$className] = $priority;
+        }
+
+        ksort($priorities);
+
+        return $priorities;
     }
 
     /**
