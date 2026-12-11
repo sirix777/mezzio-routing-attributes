@@ -559,7 +559,9 @@ final class RoutingAttributesConfigTest extends TestCase
 
     public function testModifierPrioritiesDefaultToEmpty(): void
     {
-        self::assertSame([], RoutingAttributesConfig::fromRootConfig(['routing_attributes' => []])->modifierPriorities);
+        self::assertSame([], RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [],
+        ])->modifierPriorities);
         self::assertSame([], RoutingAttributesConfig::fromRootConfig([
             'routing_attributes' => [
                 'modifier_priorities' => null,
@@ -597,20 +599,6 @@ final class RoutingAttributesConfigTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{array<array-key, mixed>}>
-     */
-    public static function invalidModifierPriorityKeys(): iterable
-    {
-        yield 'integer key' => [[0 => 1]];
-
-        yield 'empty key' => [['' => 1]];
-
-        yield 'backslash only' => [['\\' => 1]];
-
-        yield 'duplicate after stripping' => [['App\A' => 1, '\App\A' => 2]];
-    }
-
-    /**
      * @param array<array-key, mixed> $priorities
      */
     #[DataProvider('invalidModifierPriorityKeys')]
@@ -622,6 +610,44 @@ final class RoutingAttributesConfigTest extends TestCase
         RoutingAttributesConfig::fromRootConfig([
             'routing_attributes' => [
                 'modifier_priorities' => $priorities,
+            ],
+        ]);
+    }
+
+    /**
+     * @return iterable<string, array{array<array-key, mixed>}>
+     */
+    public static function invalidModifierPriorityKeys(): iterable
+    {
+        yield 'integer key' => [[
+            0 => 1,
+        ]];
+
+        yield 'empty key' => [[
+            '' => 1,
+        ]];
+
+        yield 'backslash only' => [[
+            '\\' => 1,
+        ]];
+
+        yield 'duplicate after stripping' => [[
+            'App\A'  => 1,
+            '\App\A' => 2,
+        ]];
+    }
+
+    #[DataProvider('invalidModifierPriorityValues')]
+    public function testThrowsForInvalidModifierPriorityValue(mixed $value): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('App\A');
+
+        RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'modifier_priorities' => [
+                    'App\A' => $value,
+                ],
             ],
         ]);
     }
@@ -640,21 +666,6 @@ final class RoutingAttributesConfigTest extends TestCase
         yield 'null' => [null];
     }
 
-    #[DataProvider('invalidModifierPriorityValues')]
-    public function testThrowsForInvalidModifierPriorityValue(mixed $value): void
-    {
-        $this->expectException(InvalidConfigurationException::class);
-        $this->expectExceptionMessage('App\A');
-
-        RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'modifier_priorities' => [
-                    'App\A' => $value,
-                ],
-            ],
-        ]);
-    }
-
     public function testCacheFingerprintChangesWithModifierPriorities(): void
     {
         $fingerprint = static fn (array $priorities): string => RoutingAttributesConfig::fromRootConfig([
@@ -663,8 +674,14 @@ final class RoutingAttributesConfigTest extends TestCase
             ],
         ])->cacheFingerprint();
 
-        self::assertNotSame($fingerprint([]), $fingerprint(['App\A' => 1]));
-        self::assertNotSame($fingerprint(['App\A' => 1]), $fingerprint(['App\A' => 2]));
+        self::assertNotSame($fingerprint([]), $fingerprint([
+            'App\A' => 1,
+        ]));
+        self::assertNotSame($fingerprint([
+            'App\A' => 1,
+        ]), $fingerprint([
+            'App\A' => 2,
+        ]));
     }
 
     public function testCacheFingerprintIgnoresModifierPriorityOrder(): void
@@ -676,8 +693,14 @@ final class RoutingAttributesConfigTest extends TestCase
         ])->cacheFingerprint();
 
         self::assertSame(
-            $fingerprint(['App\A' => 1, 'App\B' => 2]),
-            $fingerprint(['App\B' => 2, 'App\A' => 1]),
+            $fingerprint([
+                'App\A' => 1,
+                'App\B' => 2,
+            ]),
+            $fingerprint([
+                'App\B' => 2,
+                'App\A' => 1,
+            ]),
         );
     }
 }

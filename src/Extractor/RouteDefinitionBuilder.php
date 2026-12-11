@@ -20,8 +20,8 @@ use function array_fill;
 use function array_intersect_key;
 use function count;
 use function is_string;
-use function usort;
 use function trim;
+use function usort;
 
 final readonly class RouteDefinitionBuilder
 {

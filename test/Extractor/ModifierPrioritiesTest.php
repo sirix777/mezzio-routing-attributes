@@ -36,7 +36,9 @@ final class ModifierPrioritiesTest extends TestCase
     {
         self::assertSame(
             ['route.mw', 'method.b1', 'method.b2', 'class.a', 'mapper.unique'],
-            $this->middleware([MiddlewareModifierB::class => 10]),
+            $this->middleware([
+                MiddlewareModifierB::class => 10,
+            ]),
         );
     }
 
@@ -57,7 +59,9 @@ final class ModifierPrioritiesTest extends TestCase
     {
         self::assertSame(
             ['route.mw', 'method.b1', 'method.b2', 'mapper.unique', 'class.a'],
-            $this->middleware([MiddlewareModifierA::class => -1]),
+            $this->middleware([
+                MiddlewareModifierA::class => -1,
+            ]),
         );
     }
 
@@ -88,7 +92,9 @@ final class ModifierPrioritiesTest extends TestCase
     {
         self::assertSame(
             ['b', 'a'],
-            $this->route(PrioritizedClassRouteHandler::class, [MiddlewareModifierB::class => 1], false)->middlewareServices,
+            $this->route(PrioritizedClassRouteHandler::class, [
+                MiddlewareModifierB::class => 1,
+            ], false)->middlewareServices,
         );
     }
 
@@ -97,11 +103,15 @@ final class ModifierPrioritiesTest extends TestCase
     {
         self::assertSame(
             ['b', 'a'],
-            $this->route(BlankMiddlewarePriorityHandler::class, [MiddlewareModifierB::class => 1])->middlewareServices,
+            $this->route(BlankMiddlewarePriorityHandler::class, [
+                MiddlewareModifierB::class => 1,
+            ])->middlewareServices,
         );
         self::assertSame(
             ['a', 'b'],
-            $this->route(BlankMiddlewarePriorityHandler::class, [MiddlewareModifierA::class => 1])->middlewareServices,
+            $this->route(BlankMiddlewarePriorityHandler::class, [
+                MiddlewareModifierA::class => 1,
+            ])->middlewareServices,
         );
     }
 
@@ -109,7 +119,9 @@ final class ModifierPrioritiesTest extends TestCase
     public function legacyTupleEntriesHavePriorityZero(): void
     {
         $attributeReader = new RouteAttributeReader();
-        $builder         = $this->builder([MiddlewareModifierB::class => 10]);
+        $builder         = $this->builder([
+            MiddlewareModifierB::class => 10,
+        ]);
         $method          = (new ReflectionClass(PrioritizedModifiersHandler::class))->getMethod('index');
 
         $definitions = $builder->buildForMethodWithAttributes(
