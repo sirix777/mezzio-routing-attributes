@@ -11,8 +11,12 @@ use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
 #[Get('/class-level-conflict')]
-#[TestAttributeModifier(defaults: ['format' => 'json'])]
-#[SecondTestAttributeModifier(['format' => 'csv'])]
+#[TestAttributeModifier(defaults: [
+    'format' => 'json',
+])]
+#[SecondTestAttributeModifier([
+    'format' => 'csv',
+])]
 final class ConflictingClassLevelRouteHandler implements RequestHandlerInterface
 {
     public function handle(ServerRequestInterface $request): ResponseInterface

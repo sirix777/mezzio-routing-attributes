@@ -9,11 +9,15 @@ use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
-#[TestAttributeModifier(defaults: ['format' => 'json'])]
+#[TestAttributeModifier(defaults: [
+    'format' => 'json',
+])]
 final class ConflictingClassAndMethodModifiersHandler
 {
     #[Get('/conflict-class-method')]
-    #[SecondTestAttributeModifier(['format' => 'csv'])]
+    #[SecondTestAttributeModifier([
+        'format' => 'csv',
+    ])]
     public function index(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented: ' . $request->getMethod());

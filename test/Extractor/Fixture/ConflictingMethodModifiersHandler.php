@@ -12,8 +12,12 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 final class ConflictingMethodModifiersHandler
 {
     #[Get('/conflict-method')]
-    #[TestAttributeModifier(defaults: ['format' => 'json'])]
-    #[SecondTestAttributeModifier(['format' => 'csv'])]
+    #[TestAttributeModifier(defaults: [
+        'format' => 'json',
+    ])]
+    #[SecondTestAttributeModifier([
+        'format' => 'csv',
+    ])]
     public function index(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented: ' . $request->getMethod());

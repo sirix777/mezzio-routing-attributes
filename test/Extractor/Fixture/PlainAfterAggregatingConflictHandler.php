@@ -13,7 +13,9 @@ final class PlainAfterAggregatingConflictHandler
 {
     #[Get('/plain-after-aggregating')]
     #[AggregatingTestAttributeModifier('query', 'mapper', 'mapper.middleware')]
-    #[TestAttributeModifier(defaults: ['mappings' => []])]
+    #[TestAttributeModifier(defaults: [
+        'mappings' => [],
+    ])]
     public function index(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented: ' . $request->getMethod());

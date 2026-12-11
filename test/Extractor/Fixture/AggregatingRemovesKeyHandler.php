@@ -12,9 +12,13 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 final class AggregatingRemovesKeyHandler
 {
     #[Get('/aggregating-removes')]
-    #[TestAttributeModifier(defaults: ['k' => 'plain'])]
+    #[TestAttributeModifier(defaults: [
+        'k' => 'plain',
+    ])]
     #[RewritingAggregatingModifier('k', null)]
-    #[SecondTestAttributeModifier(['k' => 'second'])]
+    #[SecondTestAttributeModifier([
+        'k' => 'second',
+    ])]
     public function index(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented: ' . $request->getMethod());

@@ -17,7 +17,12 @@ final readonly class ModifierCollection
      * @param list<MiddlewareSpecification|non-empty-string>                    $middlewareServices
      * @param array<string, mixed>                                              $defaults
      * @param array<non-empty-string, MiddlewareSpecification|non-empty-string> $uniqueMiddlewareServices
-     * @param array<array-key, class-string>                                     $defaultOwners           modifier class that set each default key
+     * @param array<array-key, class-string>                                    $defaultOwners            modifier class that set each default key
      */
-    public function __construct(public array $middlewareServices, public array $defaults, public array $uniqueMiddlewareServices, public array $defaultOwners = []) {}
+    public function __construct(
+        public array $middlewareServices,
+        public array $defaults,
+        public array $uniqueMiddlewareServices,
+        public array $defaultOwners = []
+    ) {}
 }

@@ -12,7 +12,9 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 final class AggregatingReplacesPlainKeyHandler
 {
     #[Get('/aggregating-replaces')]
-    #[TestAttributeModifier(defaults: ['k' => 'plain'])]
+    #[TestAttributeModifier(defaults: [
+        'k' => 'plain',
+    ])]
     #[RewritingAggregatingModifier('k', 'aggregated')]
     public function index(ServerRequestInterface $request): ResponseInterface
     {

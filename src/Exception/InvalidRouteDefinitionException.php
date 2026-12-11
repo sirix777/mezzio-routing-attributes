@@ -61,12 +61,8 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
         ));
     }
 
-    public static function conflictingModifierDefault(
-        string $className,
-        string $key,
-        string $firstModifier,
-        string $secondModifier
-    ): self {
+    public static function conflictingModifierDefault(string $className, string $key, string $firstModifier, string $secondModifier): self
+    {
         return new self(sprintf(
             'Route class "%s" has conflicting route option "%s": it is set by modifier "%s" and by modifier "%s".'
             . ' Use distinct option keys, or make one modifier aggregate the other\'s value.',

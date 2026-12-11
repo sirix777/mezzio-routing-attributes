@@ -9,12 +9,19 @@ use Psr\Http\Message\ServerRequestInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
-#[SecondTestAttributeModifier(['a' => 'class'])]
+#[SecondTestAttributeModifier([
+    'a' => 'class',
+])]
 final class SameModifierOverrideHandler
 {
     #[Get('/same-modifier')]
-    #[SecondTestAttributeModifier(['a' => 'method', 'b' => 'first'])]
-    #[SecondTestAttributeModifier(['b' => 'second'])]
+    #[SecondTestAttributeModifier([
+        'a' => 'method',
+        'b' => 'first',
+    ])]
+    #[SecondTestAttributeModifier([
+        'b' => 'second',
+    ])]
     public function index(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented: ' . $request->getMethod());
