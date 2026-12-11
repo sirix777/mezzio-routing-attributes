@@ -108,6 +108,32 @@ final class ConflictingModifierDefaultsTest extends TestCase
     }
 
     #[Test]
+    public function rememberedLegacyCollectionKeepsOwners(): void
+    {
+        $attributeReader = new RouteAttributeReader();
+        $builder         = new RouteDefinitionBuilder(
+            $attributeReader,
+            new MethodSignatureValidator(),
+            new RouteDataNormalizer()
+        );
+
+        /** @var ReflectionClass<object> $reflection */
+        $reflection     = new ReflectionClass(ConflictingClassAndMethodModifiersHandler::class);
+        $classModifiers = $builder->collectClassModifiers($reflection, ConflictingClassAndMethodModifiersHandler::class);
+        $method         = $reflection->getMethod('index');
+
+        $this->expectException(InvalidRouteDefinitionException::class);
+
+        $builder->buildForMethodWithAttributes(
+            $method,
+            ConflictingClassAndMethodModifiersHandler::class,
+            [],
+            $attributeReader->forReflection($method),
+            $classModifiers
+        );
+    }
+
+    #[Test]
     public function legacyTupleKeysAreUnowned(): void
     {
         $attributeReader = new RouteAttributeReader();
