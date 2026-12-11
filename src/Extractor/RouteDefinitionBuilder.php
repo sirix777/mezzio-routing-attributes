@@ -14,20 +14,28 @@ use Sirix\Mezzio\Routing\Contracts\AggregatingRouteAttributeModifierInterface;
 use Sirix\Mezzio\Routing\Contracts\MiddlewareSpecification;
 use Sirix\Mezzio\Routing\Contracts\RouteAttributeModifierInterface;
 
+use function array_column;
 use function array_diff_key;
+use function array_fill;
 use function array_intersect_key;
+use function count;
 use function is_string;
 use function trim;
+use function usort;
 
 final readonly class RouteDefinitionBuilder
 {
     private ModifierCollectionRegistry $modifierCollectionRegistry;
 
+    /**
+     * @param array<string, int> $modifierPriorities modifier class => priority, higher runs earlier
+     */
     public function __construct(
         private RouteAttributeReader $attributeReader,
         private MethodSignatureValidator $methodSignatureValidator,
         private RouteDataNormalizer $routeDataNormalizer,
-        ?ModifierCollectionRegistry $modifierCollectionRegistry = null
+        ?ModifierCollectionRegistry $modifierCollectionRegistry = null,
+        private array $modifierPriorities = []
     ) {
         $this->modifierCollectionRegistry = $modifierCollectionRegistry ?? new ModifierCollectionRegistry();
     }
@@ -162,7 +170,7 @@ final readonly class RouteDefinitionBuilder
                 $handlerMethod,
                 [
                     ...$routeMiddleware,
-                    ...$modifiers->middlewareServices,
+                    ...$this->sortByPriority($modifiers),
                 ],
                 $this->routeDataNormalizer->normalizeName($className, $route->name),
                 $modifiers->defaults
@@ -185,8 +193,12 @@ final readonly class RouteDefinitionBuilder
         $defaults                 = [];
         $uniqueMiddlewareServices = [];
         $owners                   = [];
+        $priorities               = [];
         if ($initialCollection instanceof ModifierCollection) {
             $middleware               = $initialCollection->middlewareServices;
+            $priorities               = [] === $initialCollection->middlewarePriorities
+                ? array_fill(0, count($middleware), 0)
+                : $initialCollection->middlewarePriorities;
             $defaults                 = $initialCollection->defaults;
             $uniqueMiddlewareServices = $initialCollection->uniqueMiddlewareServices;
             $owners                   = $initialCollection->defaultOwners;
@@ -194,9 +206,11 @@ final readonly class RouteDefinitionBuilder
 
         foreach ($reflection->getAttributes(RouteAttributeModifierInterface::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
             $instance = $attribute->newInstance();
+            $priority = $this->modifierPriorities[$instance::class] ?? 0;
 
             foreach ($instance->getMiddleware() as $service) {
                 $middleware[] = $service;
+                $priorities[] = $priority;
             }
 
             if (! $instance instanceof AggregatingRouteAttributeModifierInterface) {
@@ -241,6 +255,7 @@ final readonly class RouteDefinitionBuilder
 
                 $uniqueMiddlewareServices[$key] = $service;
                 $middleware[]                   = $service;
+                $priorities[]                   = $priority;
             }
         }
 
@@ -248,8 +263,51 @@ final readonly class RouteDefinitionBuilder
             $this->routeDataNormalizer->normalizeMiddlewareServices($className, $middleware),
             $defaults,
             $uniqueMiddlewareServices,
-            $owners
+            $owners,
+            $this->prioritiesOfKeptEntries($middleware, $priorities)
         );
+    }
+
+    /**
+     * Mirrors RouteDataNormalizer::normalizeMiddlewareServices(), which drops blank strings,
+     * so priorities stay aligned with the normalized middleware list.
+     *
+     * @param list<mixed> $middleware
+     * @param list<int>   $priorities
+     *
+     * @return list<int>
+     */
+    private function prioritiesOfKeptEntries(array $middleware, array $priorities): array
+    {
+        $kept = [];
+        foreach ($middleware as $index => $service) {
+            if (! is_string($service) || '' !== trim($service)) {
+                $kept[] = $priorities[$index];
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * Stable sort of modifier middleware by configured priority, higher first.
+     *
+     * @return list<MiddlewareSpecification|non-empty-string>
+     */
+    private function sortByPriority(ModifierCollection $modifiers): array
+    {
+        if ([] === $this->modifierPriorities) {
+            return $modifiers->middlewareServices;
+        }
+
+        $entries = [];
+        foreach ($modifiers->middlewareServices as $index => $service) {
+            $entries[] = [$service, $modifiers->middlewarePriorities[$index] ?? 0];
+        }
+
+        usort($entries, static fn (array $left, array $right): int => $right[1] <=> $left[1]);
+
+        return array_column($entries, 0);
     }
 
     /**

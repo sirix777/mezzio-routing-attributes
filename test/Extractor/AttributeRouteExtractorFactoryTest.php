@@ -9,6 +9,8 @@ use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractor;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorFactory;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionController;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MiddlewareModifierB;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\PrioritizedModifiersHandler;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\InMemoryContainer;
 
 final class AttributeRouteExtractorFactoryTest extends TestCase
@@ -58,5 +60,28 @@ final class AttributeRouteExtractorFactoryTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
 
         (new AttributeRouteExtractorFactory())($container);
+    }
+
+    public function testFactoryPassesModifierPriorities(): void
+    {
+        $container = new InMemoryContainer([
+            'config' => [
+                'routing_attributes' => [
+                    'handlers'            => [
+                        'mode' => 'callable',
+                    ],
+                    'modifier_priorities' => [
+                        MiddlewareModifierB::class => 10,
+                    ],
+                ],
+            ],
+        ]);
+
+        $routes = (new AttributeRouteExtractorFactory())($container)->extract([PrioritizedModifiersHandler::class]);
+
+        self::assertSame(
+            ['route.mw', 'method.b1', 'method.b2', 'class.a', 'mapper.unique'],
+            $routes[0]->middlewareServices,
+        );
     }
 }

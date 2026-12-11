@@ -9,6 +9,9 @@ use PHPUnit\Framework\TestCase;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 
+use function hash;
+use function serialize;
+
 final class RoutingAttributesConfigTest extends TestCase
 {
     public function testParsesValidConfiguration(): void
@@ -555,5 +558,174 @@ final class RoutingAttributesConfigTest extends TestCase
             ],
             '"routing_attributes.discovery.psr4.mappings" must be an array; received string.',
         ];
+    }
+
+    public function testModifierPrioritiesDefaultToEmpty(): void
+    {
+        self::assertSame([], RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [],
+        ])->modifierPriorities);
+        self::assertSame([], RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'modifier_priorities' => null,
+            ],
+        ])->modifierPriorities);
+    }
+
+    public function testParsesModifierPriorities(): void
+    {
+        $config = RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'modifier_priorities' => [
+                    'App\A'  => 10,
+                    '\App\B' => -5,
+                ],
+            ],
+        ]);
+
+        self::assertSame([
+            'App\A' => 10,
+            'App\B' => -5,
+        ], $config->modifierPriorities);
+    }
+
+    public function testThrowsWhenModifierPrioritiesIsNotArray(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('routing_attributes.modifier_priorities');
+
+        RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'modifier_priorities' => 'x',
+            ],
+        ]);
+    }
+
+    /**
+     * @param array<array-key, mixed> $priorities
+     */
+    #[DataProvider('invalidModifierPriorityKeys')]
+    public function testThrowsForInvalidModifierPriorityKey(array $priorities): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('routing_attributes.modifier_priorities');
+
+        RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'modifier_priorities' => $priorities,
+            ],
+        ]);
+    }
+
+    /**
+     * @return iterable<string, array{array<array-key, mixed>}>
+     */
+    public static function invalidModifierPriorityKeys(): iterable
+    {
+        yield 'integer key' => [[
+            0 => 1,
+        ]];
+
+        yield 'empty key' => [[
+            '' => 1,
+        ]];
+
+        yield 'backslash only' => [[
+            '\\' => 1,
+        ]];
+
+        yield 'duplicate after stripping' => [[
+            'App\A'  => 1,
+            '\App\A' => 2,
+        ]];
+    }
+
+    #[DataProvider('invalidModifierPriorityValues')]
+    public function testThrowsForInvalidModifierPriorityValue(mixed $value): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('App\A');
+
+        RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'modifier_priorities' => [
+                    'App\A' => $value,
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function invalidModifierPriorityValues(): iterable
+    {
+        yield 'bool' => [true];
+
+        yield 'float' => [1.5];
+
+        yield 'numeric string' => ['10'];
+
+        yield 'null' => [null];
+    }
+
+    public function testCacheFingerprintChangesWithModifierPriorities(): void
+    {
+        $fingerprint = static fn (array $priorities): string => RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'modifier_priorities' => $priorities,
+            ],
+        ])->cacheFingerprint();
+
+        self::assertNotSame($fingerprint([]), $fingerprint([
+            'App\A' => 1,
+        ]));
+        self::assertNotSame($fingerprint([
+            'App\A' => 1,
+        ]), $fingerprint([
+            'App\A' => 2,
+        ]));
+    }
+
+    public function testCacheFingerprintIgnoresModifierPriorityOrder(): void
+    {
+        $fingerprint = static fn (array $priorities): string => RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'modifier_priorities' => $priorities,
+            ],
+        ])->cacheFingerprint();
+
+        self::assertSame(
+            $fingerprint([
+                'App\A' => 1,
+                'App\B' => 2,
+            ]),
+            $fingerprint([
+                'App\B' => 2,
+                'App\A' => 1,
+            ]),
+        );
+    }
+
+    public function testCacheFingerprintWithoutModifierPrioritiesMatchesPreviousFormat(): void
+    {
+        $config = RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'classes' => ['App\Handler\PingHandler'],
+            ],
+        ]);
+
+        // Artifacts warmed before modifier priorities existed must stay valid for applications that do not use them.
+        self::assertSame(hash('sha256', serialize([
+            'classes'                          => ['App\Handler\PingHandler'],
+            'duplicate_strategy'               => 'throw',
+            'handlers_mode'                    => 'psr15',
+            'discovery_enabled'                => false,
+            'discovery_paths'                  => [],
+            'discovery_strategy'               => 'token',
+            'discovery_psr4_mappings'          => [],
+            'discovery_psr4_fallback_to_token' => true,
+            'cache_release'                    => null,
+        ])), $config->cacheFingerprint());
     }
 }
