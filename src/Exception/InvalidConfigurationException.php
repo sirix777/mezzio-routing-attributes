@@ -9,6 +9,7 @@ use Mezzio\Router\RouteCollectorInterface;
 
 use function get_debug_type;
 use function sprintf;
+use function var_export;
 
 /**
  * Base exception for invalid package configuration and compiled cache payloads.
@@ -69,6 +70,39 @@ class InvalidConfigurationException extends InvalidArgumentException
         return new self(sprintf(
             'Configuration key "routing_attributes.handlers.mode" must be one of "psr15" or "callable"; received %s.',
             get_debug_type($mode)
+        ));
+    }
+
+    public static function invalidModifierPrioritiesType(mixed $priorities): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.modifier_priorities" must be an array; received %s.',
+            get_debug_type($priorities)
+        ));
+    }
+
+    public static function invalidModifierPriorityClass(int|string $key): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.modifier_priorities" must be keyed by non-empty modifier class names; received key %s.',
+            var_export($key, true)
+        ));
+    }
+
+    public static function duplicateModifierPriorityClass(string $className): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.modifier_priorities" lists modifier class "%s" more than once.',
+            $className
+        ));
+    }
+
+    public static function invalidModifierPriorityValue(string $className, mixed $priority): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.modifier_priorities" must map modifier class "%s" to an integer; received %s.',
+            $className,
+            get_debug_type($priority)
         ));
     }
 

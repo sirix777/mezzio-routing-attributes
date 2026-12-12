@@ -20,7 +20,9 @@ final class AttributeRouteExtractorFactory
             new RouteDefinitionBuilder(
                 $reader,
                 new MethodSignatureValidator(),
-                new RouteDataNormalizer()
+                new RouteDataNormalizer(),
+                null,
+                $config->modifierPriorities
             )
         );
     }

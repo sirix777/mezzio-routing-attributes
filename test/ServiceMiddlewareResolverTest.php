@@ -103,7 +103,10 @@ final class ServiceMiddlewareResolverTest extends TestCase
     public function testThrowsWhenMethodIsNotPublic(): void
     {
         $service = new class {
-            protected function hidden(): void {}
+            protected function hidden(): string
+            {
+                return 'hidden';
+            }
         };
 
         $this->expectException(InvalidServiceDefinitionException::class);
