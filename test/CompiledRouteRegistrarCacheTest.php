@@ -112,6 +112,20 @@ final class CompiledRouteRegistrarCacheTest extends TestCase
         self::assertSame([], $collector->getRoutes());
     }
 
+    public function testSaveAfterRegistrarFailureReplacesRememberedArtifact(): void
+    {
+        $cacheFile = $this->createCacheFilePath();
+        $this->writeArtifact($cacheFile, "throw new \\RuntimeException('boom');");
+        $cache = $this->createCache($cacheFile);
+
+        self::assertFalse($cache->registerRoutes(new RecordingRouteCollector(), $this->pipelineFactory()));
+        self::assertTrue($cache->save([
+            new RouteDefinition('/rebuilt', ['GET'], 'handler.service', 'process', [], 'rebuilt.route'),
+        ]));
+
+        self::assertSame('rebuilt.route', $this->registerRoutes($cache)->routes[0]->getName());
+    }
+
     public function testLoggerFailureDoesNotPreventFallbackToExtraction(): void
     {
         $cacheFile = $this->createCacheFilePath();
