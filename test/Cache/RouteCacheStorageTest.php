@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace SirixTest\Mezzio\Routing\Attributes\Cache;
 
+use Composer\Autoload\ClassLoader;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use ReflectionClass;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheStorage;
 
@@ -167,7 +169,7 @@ final class RouteCacheStorageTest extends TestCase
         $cacheFile = sys_get_temp_dir() . '/routing-attributes-opcache-' . uniqid('', true) . '.php';
         $script    = sys_get_temp_dir() . '/routing-attributes-opcache-script-' . uniqid('', true) . '.php';
         file_put_contents($script, '<?php
-            require ' . var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true) . ';
+            require ' . var_export($this->autoloadFile(), true) . ';
             $file = ' . var_export($cacheFile, true) . ';
             file_put_contents($file, "<?php return \'old\';");
             include $file;
@@ -198,7 +200,7 @@ final class RouteCacheStorageTest extends TestCase
         $cacheFile = sys_get_temp_dir() . '/routing-attributes-opcache-restricted-' . uniqid('', true) . '.php';
         $script    = sys_get_temp_dir() . '/routing-attributes-opcache-restricted-script-' . uniqid('', true) . '.php';
         file_put_contents($script, '<?php
-            require ' . var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true) . ';
+            require ' . var_export($this->autoloadFile(), true) . ';
             set_error_handler(static function (int $severity, string $message): never {
                 throw new ErrorException($message, 0, $severity);
             });
@@ -226,5 +228,13 @@ final class RouteCacheStorageTest extends TestCase
     private function createPath(string $prefix): string
     {
         return sys_get_temp_dir() . '/mezzio-routing-attributes-' . $prefix . '-' . uniqid('', true);
+    }
+
+    /**
+     * The loaded Composer autoloader: the lowest-dependency CI job installs it outside the repository.
+     */
+    private function autoloadFile(): string
+    {
+        return dirname((string) (new ReflectionClass(ClassLoader::class))->getFileName(), 2) . '/autoload.php';
     }
 }
