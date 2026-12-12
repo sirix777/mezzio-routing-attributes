@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sirix\Mezzio\Routing\Attributes\Config;
 
 use Composer\InstalledVersions;
+use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 
 use function array_key_exists;
@@ -18,8 +19,8 @@ use function serialize;
 
 final readonly class RoutingAttributesConfig
 {
-    public const string DUPLICATE_STRATEGY_THROW                   = 'throw';
-    public const string DUPLICATE_STRATEGY_IGNORE                  = 'ignore';
+    public const string DUPLICATE_STRATEGY_THROW                   = DuplicateRouteResolver::STRATEGY_THROW;
+    public const string DUPLICATE_STRATEGY_IGNORE                  = DuplicateRouteResolver::STRATEGY_IGNORE;
     public const string HANDLERS_MODE_PSR15                        = 'psr15';
     public const string HANDLERS_MODE_CALLABLE                     = 'callable';
     public const string CLASSIC_ROUTES_MIDDLEWARE_DISPLAY_UPSTREAM = 'upstream';
