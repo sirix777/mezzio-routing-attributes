@@ -23,11 +23,13 @@ use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
+use Sirix\Mezzio\Routing\Attributes\RouteMiddlewareDisplay;
 use Sirix\Mezzio\Routing\Attributes\RouteRegistrar;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use Sirix\Mezzio\Routing\Contracts\MiddlewareFactoryInterface;
 use Sirix\Mezzio\Routing\Contracts\MiddlewareSpecification;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\AggregatingModifierHandler;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\HandleModifierClassRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\SpecificationMiddlewareFactory;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\SpecificationModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\AttributeRouteExtractorBuilder;
@@ -430,6 +432,28 @@ final class CompiledRouteRegistrarCacheTest extends TestCase
         $this->processRouteMiddleware($cachedCollector);
 
         self::assertSame(2, SpecificationMiddlewareFactory::$createCalls);
+    }
+
+    public function testClassRouteHandlerModifiersSurviveCompiledCache(): void
+    {
+        $routes = AttributeRouteExtractorBuilder::create()->extract([HandleModifierClassRouteHandler::class]);
+
+        $coldCollector = new RecordingRouteCollector();
+        (new RouteRegistrar())->register($coldCollector, $routes, $this->pipelineFactory());
+        $coldDisplay = $coldCollector->routes[0]->getOptions()[RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY] ?? null;
+        self::assertIsString($coldDisplay);
+        self::assertStringContainsString('handle.mw', $coldDisplay);
+
+        $cacheFile = $this->createCacheFilePath();
+        self::assertTrue($this->createCache($cacheFile)->save($routes));
+
+        // A fresh cache instance never extracts, so a successful registration proves the artifact was read.
+        $cachedCollector = $this->registerRoutes($this->createCache($cacheFile));
+
+        self::assertSame(
+            $coldDisplay,
+            $cachedCollector->routes[0]->getOptions()[RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY] ?? null
+        );
     }
 
     public function testAggregatingModifierUsesEquivalentLazySingleMiddlewarePipelineForColdAndCompiledRoutes(): void

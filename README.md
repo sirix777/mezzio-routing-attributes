@@ -381,7 +381,7 @@ return [
 - `mergeDefaults(array $defaults): array`, which receives defaults accumulated by earlier modifiers and returns the next defaults value;
 - `getUniqueMiddleware(): array`, a map from a non-empty stable identity key to a middleware service ID or `MiddlewareSpecification`.
 
-For an aggregating modifier, put its route-option accumulation in `mergeDefaults()`; its legacy `getDefaults()` result is not shallow-merged. Class modifiers are processed before method modifiers, and declaration order is retained within each target. A repeated identity key with the same normalized service or `MiddlewareSpecification::signature()` adds one middleware entry. `signature()` is the canonical, collision-free identity of a specification's service, factory, and arguments. A repeated key that identifies different middleware fails route extraction, rather than choosing one silently. Service IDs and `MiddlewareSpecification` values are different identities even if their textual values resemble each other.
+For an aggregating modifier, put its route-option accumulation in `mergeDefaults()`; its legacy `getDefaults()` result is not shallow-merged. Class modifiers are processed before method modifiers (for a class-level route, the modifiers of its handler method), and declaration order is retained within each target. A repeated identity key with the same normalized service or `MiddlewareSpecification::signature()` adds one middleware entry. `signature()` is the canonical, collision-free identity of a specification's service, factory, and arguments. A repeated key that identifies different middleware fails route extraction, rather than choosing one silently. Service IDs and `MiddlewareSpecification` values are different identities even if their textual values resemble each other.
 
 This behavior is deliberately opt-in: existing `RouteAttributeModifierInterface` implementations keep their shallow default merge and may still add duplicate middleware entries. Middleware remains lazy; extraction, registration, and cache warmup do not resolve middleware or handler services.
 
@@ -539,7 +539,7 @@ final class ExportHandler
 
 Notes:
 
-- class-level and method-level modifiers are merged for method routes;
+- class-level and method-level modifiers are merged for method routes; a class-level route merges class modifiers with those of its handler method (`handle()`, or `process()` for middleware);
 - a modifier class may override its own keys (method-level over class-level, later over earlier on one target);
 - two different modifier classes writing the same key on one route fail route extraction with `InvalidRouteDefinitionException`; aggregating modifiers may transform accumulated defaults in `mergeDefaults()`, but a key they add cannot be overwritten by a different plain modifier;
 - prefix package-owned option keys with a package namespace (for example, `acme.tenant.header`); keep bare names only for router placeholder defaults such as `format` above;

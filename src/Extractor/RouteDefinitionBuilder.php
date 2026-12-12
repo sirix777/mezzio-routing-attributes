@@ -149,15 +149,19 @@ final readonly class RouteDefinitionBuilder
                 $reflection->getDeclaringClass(),
                 $className
             );
-            $modifiers = $this->collectModifiers($reflection, $className, $classModifiers);
+            $modifiers     = $this->collectModifiers($reflection, $className, $classModifiers);
+            $handlerMethod = $reflection->getName();
         } else {
-            $modifiers = $this->collectModifiers($reflection, $className);
+            // A class-level route is served by its handler method, so that method's modifiers apply after the class ones.
+            $handlerMethod = $this->routeDataNormalizer->resolveClassHandlerMethod($reflection);
+            $modifiers     = $this->collectModifiers($reflection, $className);
+            // buildForClass() is public, so a direct caller may pass a class without the handler method.
+            if ($reflection->hasMethod($handlerMethod)) {
+                $modifiers = $this->collectModifiers($reflection->getMethod($handlerMethod), $className, $modifiers);
+            }
         }
 
         foreach ($attributes as $route) {
-            $handlerMethod = $reflection instanceof ReflectionMethod
-                ? $reflection->getName()
-                : $this->routeDataNormalizer->resolveClassHandlerMethod($reflection);
             $path = $this->routeDataNormalizer->normalizePath($className, $route->path);
 
             if ($reflection instanceof ReflectionMethod && [] !== $classRoutes) {
