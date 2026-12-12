@@ -231,6 +231,8 @@ Recommended sequence: deploy the new release, run `routing-attributes:cache:warm
 
 In RoadRunner/Swoole-style runtimes, reload workers after a newly warmed artifact is active.
 
+With `opcache.validate_timestamps=0`, PHP-FPM keeps serving its cached copy of an artifact that the CLI warmup rewrote at the same path: opcache is per SAPI, so the warmup's invalidation does not reach PHP-FPM. Warm into a new, release-specific path, or reload PHP-FPM (or invalidate the path inside it) after warmup.
+
 ## Upgrading from `0.1.x`
 
 `1.0.0` stabilizes the current production-oriented configuration model. Review these changes if your application started on an older `0.1.x` release:
