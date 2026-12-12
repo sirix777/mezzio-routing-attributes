@@ -12,6 +12,7 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Exception\DuplicateRouteDefinitionException;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
@@ -168,6 +169,20 @@ final class DuplicateRouteResolverTest extends TestCase
             new RouteDefinition('/same', ['GET'], 'service.a', 'handle', [], 'route.a'),
             new RouteDefinition('/same', ['GET'], 'service.b', 'handle', [], 'route.b'),
         ]);
+    }
+
+    public function testLoggerFailureDoesNotPreventIgnoringDuplicate(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->willThrowException(new RuntimeException('Logger failed.'));
+        $kept = new RouteDefinition('/one', ['GET'], 'service.a', 'handle', [], 'same');
+
+        $routes = (new DuplicateRouteResolver(DuplicateRouteResolver::STRATEGY_IGNORE, $logger))->resolve([
+            $kept,
+            new RouteDefinition('/two', ['GET'], 'service.b', 'handle', [], 'same'),
+        ]);
+
+        self::assertSame([$kept], $routes);
     }
 
     public function testKeptHandlerIsTheOverlappedRoute(): void

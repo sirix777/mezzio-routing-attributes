@@ -53,11 +53,15 @@ final readonly class CompiledRouteRegistrarCache implements RouteRegistrarCacheI
             // Nothing reached the collector yet, so extraction can still register every route once. Router
             // errors (e.g. a clash with a route registered earlier) would recur on extraction, so they still fail.
             if (! $error instanceof RouterExceptionInterface && count($collector->getRoutes()) === $registeredBefore) {
-                $this->logger?->warning('Compiled route cache artifact failed to register; falling back to route extraction.', [
-                    'operation'  => 'register',
-                    'cache_file' => $this->cacheFile,
-                    'exception'  => $error,
-                ]);
+                try {
+                    $this->logger?->warning('Compiled route cache artifact failed to register; falling back to route extraction.', [
+                        'operation'  => 'register',
+                        'cache_file' => $this->cacheFile,
+                        'exception'  => $error,
+                    ]);
+                } catch (Throwable) {
+                    // Logging is optional and must never interfere with application boot.
+                }
 
                 return false;
             }

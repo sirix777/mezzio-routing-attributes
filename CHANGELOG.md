@@ -9,14 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Routes dropped by `duplicate_strategy=ignore` are logged as a PSR-3 `warning` (`Ignored duplicate attribute route.`) with the reason, path, methods, name, dropped handler, and kept handler, when a logger service is available. Filtering is unchanged.
+- Routes dropped by `duplicate_strategy=ignore` are logged as a PSR-3 `warning` (`Ignored duplicate attribute route.`) with the reason, path, methods, name, dropped handler, and kept handler, when a logger service is available. Filtering is unchanged, and a logger that throws never breaks route registration.
 - `routing_attributes.cache.write_on_miss` (`bool`, default `true`). With `false`, a cache miss at runtime extracts routes in memory without writing the artifact, creating directories, or logging write errors; `routing-attributes:cache:warmup` still writes. The README now recommends this strict setup for production instead of requiring a read-only cache directory.
 - Optional `routing_attributes.modifier_priorities` configuration (modifier class => integer, higher runs earlier) orders middleware contributed by route attribute modifiers on each route. Unconfigured modifiers have priority `0` and equal priorities keep declaration order, so applications without this key behave as before. Middleware declared in route attributes and route defaults are not affected. The setting is part of the compiled cache fingerprint.
 
 ### Fixed
 
 - A rewritten compiled route cache artifact is now invalidated in opcache, so it is picked up even with `opcache.validate_timestamps=0` instead of serving the replaced artifact until opcache is reset.
-- A compiled route cache artifact that throws (other than a Mezzio router exception) while registering routes before it has added any route is now treated as a cache miss (routes are extracted and the artifact is rewritten per `cache.write_on_miss`) and logged as a warning, instead of failing boot. A failure after routes were added still fails boot, since registering again would duplicate them.
+- A compiled route cache artifact that throws (other than a Mezzio router exception) while registering routes before it has added any route is now treated as a cache miss (routes are extracted and the artifact is rewritten per `cache.write_on_miss`) and logged as a warning (a logger that throws is ignored), instead of failing boot. A failure after routes were added still fails boot, since registering again would duplicate them.
 - Route defaults written under the same key by two different modifier classes on one route no longer silently keep the last value: route extraction (including `routing-attributes:cache:warmup`) now fails with `InvalidRouteDefinitionException`. The same modifier class may still override its own keys (method over class, later over earlier). Applications that relied on the previous last-wins behavior across different modifiers must give one of the options a distinct key.
 
 ### Changed
