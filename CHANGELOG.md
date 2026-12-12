@@ -29,8 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Deprecated
 
+Planned for removal in 2.0:
+
 - `AttributeRouteProvider::DUPLICATE_STRATEGY_THROW` and `DUPLICATE_STRATEGY_IGNORE`; use `DuplicateRouteResolver::STRATEGY_*`.
-- The `ModifierCollectionRegistry` constructor argument of `RouteDefinitionBuilder` and passing the `collectClassModifiers()` array tuple to `buildForMethodWithAttributes()`; pass the `ModifierCollection` from `collectClassModifierCollection()`. Planned for removal in 2.0.
+- The `ModifierCollectionRegistry` constructor argument of `RouteDefinitionBuilder` and passing the `collectClassModifiers()` array tuple to `buildForMethodWithAttributes()`; pass the `ModifierCollection` from `collectClassModifierCollection()`.
 
 ## [1.5.0] - 2026-11-21
 
