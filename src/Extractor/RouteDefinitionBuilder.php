@@ -125,17 +125,19 @@ final readonly class RouteDefinitionBuilder
     ): array {
         $routes     = [];
         $attributes = $preloadedAttributes ?? $this->attributeReader->forReflection($reflection);
-        if ($reflection instanceof ReflectionMethod && [] !== $attributes) {
+        // A target without route attributes registers nothing, so its modifiers must not fail extraction.
+        if ([] === $attributes) {
+            return [];
+        }
+
+        if ($reflection instanceof ReflectionMethod) {
             $this->methodSignatureValidator->validate($reflection, $className);
         }
 
-        $classMiddleware = [];
-        if ([] !== $attributes) {
-            $classMiddleware = $this->routeDataNormalizer->normalizeMiddlewareServices(
-                $className,
-                $this->routeDataNormalizer->collectClassMiddleware($classRoutes)
-            );
-        }
+        $classMiddleware = $this->routeDataNormalizer->normalizeMiddlewareServices(
+            $className,
+            $this->routeDataNormalizer->collectClassMiddleware($classRoutes)
+        );
 
         if ($reflection instanceof ReflectionMethod) {
             $classModifiers = $this->normalizeClassModifiers(
