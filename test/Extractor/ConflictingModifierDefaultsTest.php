@@ -17,6 +17,7 @@ use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\AggregatingReplacesPla
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingClassAndMethodModifiersHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingClassLevelRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingMethodModifiersHandler;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingModifiersWithoutRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\DistinctModifierKeysHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\PlainAfterAggregatingConflictHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\SameModifierOverrideHandler;
@@ -105,6 +106,12 @@ final class ConflictingModifierDefaultsTest extends TestCase
         $this->expectException(InvalidRouteDefinitionException::class);
 
         AttributeRouteExtractorBuilder::create()->extract([ConflictingClassLevelRouteHandler::class]);
+    }
+
+    #[Test]
+    public function classWithoutRoutesIgnoresConflictingModifiers(): void
+    {
+        self::assertSame([], AttributeRouteExtractorBuilder::create()->extract([ConflictingModifiersWithoutRouteHandler::class]));
     }
 
     #[Test]
