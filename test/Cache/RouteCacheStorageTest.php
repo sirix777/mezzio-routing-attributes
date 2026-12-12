@@ -193,6 +193,36 @@ final class RouteCacheStorageTest extends TestCase
         }
     }
 
+    public function testRestrictedOpcacheApiDoesNotFailSaveUnderThrowingErrorHandler(): void
+    {
+        $cacheFile = sys_get_temp_dir() . '/routing-attributes-opcache-restricted-' . uniqid('', true) . '.php';
+        $script    = sys_get_temp_dir() . '/routing-attributes-opcache-restricted-script-' . uniqid('', true) . '.php';
+        file_put_contents($script, '<?php
+            require ' . var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true) . ';
+            set_error_handler(static function (int $severity, string $message): never {
+                throw new ErrorException($message, 0, $severity);
+            });
+            var_export((new ' . RouteCacheStorage::class . '())->save(' . var_export($cacheFile, true) . ', "<?php return [];"));
+        ');
+
+        try {
+            $output = shell_exec(implode(' ', [
+                escapeshellarg(PHP_BINARY),
+                '-d opcache.enable_cli=1',
+                '-d opcache.restrict_api=/nonexistent',
+                escapeshellarg($script),
+                '2>&1',
+            ]));
+
+            self::assertSame('true', $output);
+        } finally {
+            unlink($script);
+            if (is_file($cacheFile)) {
+                unlink($cacheFile);
+            }
+        }
+    }
+
     private function createPath(string $prefix): string
     {
         return sys_get_temp_dir() . '/mezzio-routing-attributes-' . $prefix . '-' . uniqid('', true);

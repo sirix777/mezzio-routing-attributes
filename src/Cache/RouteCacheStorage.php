@@ -118,8 +118,14 @@ final readonly class RouteCacheStorage
         }
 
         // Without timestamp validation opcache would keep serving the replaced artifact from memory.
+        // The artifact is already replaced, so a restricted opcache API is only logged.
+        $invalidateError = null;
         if (function_exists('opcache_invalidate')) {
-            opcache_invalidate($cacheFile, true);
+            CapturedError::run(fn () => opcache_invalidate($cacheFile, true), $invalidateError);
+        }
+
+        if (null !== $invalidateError) {
+            $this->reportFailure('invalidate_opcache', $cacheFile, $invalidateError);
         }
 
         return true;
