@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace SirixTest\Mezzio\Routing\Attributes;
 
+use Mezzio\Router\Exception\DuplicateRouteException;
+use Mezzio\Router\RouteCollectorInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Psr\Container\ContainerInterface;
@@ -11,6 +13,7 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheGenerator;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheLoader;
@@ -87,6 +90,56 @@ final class CompiledRouteRegistrarCacheTest extends TestCase
         self::assertSame(['GET'], $collector->routes[0]->getAllowedMethods());
         self::assertSame('compiled.route', $collector->routes[0]->getName());
         self::assertStringContainsString('compiled.route', (string) file_get_contents($cacheFile));
+    }
+
+    public function testRegistrarFailureBeforeAnyRouteIsAMiss(): void
+    {
+        $cacheFile = $this->createCacheFilePath();
+        $this->writeArtifact($cacheFile, "throw new \\RuntimeException('boom');");
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())
+            ->method('warning')
+            ->with(
+                self::isString(),
+                self::callback(static fn (array $context): bool => $cacheFile === $context['cache_file']
+                    && $context['exception'] instanceof RuntimeException
+                    && 'boom' === $context['exception']->getMessage())
+            )
+        ;
+        $collector = new RecordingRouteCollector();
+
+        self::assertFalse($this->createCache($cacheFile, '', $logger)->registerRoutes($collector, $this->pipelineFactory()));
+        self::assertSame([], $collector->getRoutes());
+    }
+
+    public function testRouterExceptionBeforeAnyRouteStillThrows(): void
+    {
+        $cacheFile = $this->createCacheFilePath();
+        $this->writeArtifact($cacheFile, 'throw new \\' . DuplicateRouteException::class . "('duplicate');");
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method('warning');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Failed to register compiled routes: duplicate');
+
+        $this->createCache($cacheFile, '', $logger)->registerRoutes(new RecordingRouteCollector(), $this->pipelineFactory());
+    }
+
+    public function testRegistrarFailureAfterRegisteringRoutesThrows(): void
+    {
+        $cacheFile = $this->createCacheFilePath();
+        $this->writeArtifact(
+            $cacheFile,
+            "\$collector->route('/partial', new \\" . TestMiddleware::class . "(), ['GET'], 'partial');\n"
+            . "        throw new \\RuntimeException('boom');"
+        );
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method('warning');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Failed to register compiled routes: boom');
+
+        $this->createCache($cacheFile, '', $logger)->registerRoutes(new RecordingRouteCollector(), $this->pipelineFactory());
     }
 
     public function testRegisterRoutesReturnsFalseWhenCacheFileMissing(): void
@@ -642,15 +695,30 @@ final class CompiledRouteRegistrarCacheTest extends TestCase
         }
     }
 
-    private function createCache(string $cacheFile, string $configFingerprint = ''): CompiledRouteRegistrarCache
-    {
+    private function createCache(
+        string $cacheFile,
+        string $configFingerprint = '',
+        ?LoggerInterface $logger = null
+    ): CompiledRouteRegistrarCache {
         return new CompiledRouteRegistrarCache(
             $cacheFile,
             new RouteCacheGenerator(),
             new RouteCacheStorage(),
             new RouteCacheLoader(),
-            $configFingerprint
+            $configFingerprint,
+            $logger
         );
+    }
+
+    private function writeArtifact(string $cacheFile, string $registerBody): void
+    {
+        file_put_contents($cacheFile, "<?php\n\nreturn [\n"
+            . "    'format_version' => " . RouteCacheGenerator::FORMAT_VERSION . ",\n"
+            . "    'config_fingerprint' => '',\n"
+            . "    'register' => static function(\\" . RouteCollectorInterface::class . " \$collector, \$pipelineFactory): void {\n"
+            . "        {$registerBody}\n"
+            . "    },\n"
+            . "];\n");
     }
 
     private function registerRoutes(CompiledRouteRegistrarCache $cache): RecordingRouteCollector

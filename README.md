@@ -175,6 +175,7 @@ JSON output is an array of objects with string fields `name`, `path`, `methods`,
 
 - Each artifact includes a format version and a fingerprint of the effective route-producing configuration, the optional `cache.release` identifier, and the installed version of this package. If either does not match, it is a cache miss, so updating this package invalidates existing artifacts: warm the cache again after `composer update`.
 - If `cache.enabled=true` and the artifact matches, routes are registered from compiled cache.
+- If a matching artifact throws while registering routes before it has added any route, and the error is not a Mezzio router exception (such as a clash with a route registered earlier, which extraction would hit again), it is treated as a cache miss: routes are extracted instead (and the artifact is rewritten unless `cache.write_on_miss=false`). If it fails after adding routes, boot fails with `RuntimeException`, because registering again would duplicate routes.
 - If the file is missing, invalid, or stale, routes are extracted/discovered and, unless `cache.write_on_miss=false`, the package attempts to rebuild it.
 - Cache writes are best-effort: write failures do not break application boot, but they leave the next boot on the non-compiled path.
 - Write failures are sent to `Psr\Log\LoggerInterface` only when both `psr/log` is installed and that service is registered in the application container.
@@ -222,7 +223,7 @@ On POSIX systems, `tempnam()` creates the temporary artifact with mode `0600`, a
 composer require sirix/monolog
 ```
 
-Configure a real handler as described in the [`sirix/monolog` documentation](https://github.com/sirix777/sirix-monolog/blob/main/README.md); its default logger is a no-op. This package logs cache write failures at the `error` level with `operation`, `cache_file`, and filesystem-error context.
+Configure a real handler as described in the [`sirix/monolog` documentation](https://github.com/sirix777/sirix-monolog/blob/main/README.md); its default logger is a no-op. This package logs cache write failures at the `error` level with `operation`, `cache_file`, and filesystem-error context, and an artifact that fails to register and falls back to extraction at the `warning` level with `operation`, `cache_file`, and `exception`.
 
 Recommended sequence: deploy the new release, run `routing-attributes:cache:warmup`, activate the release/artifact, then reload long-running workers. If a deployment must delete a cache file, do so only as the deploy user and immediately warm a replacement; avoid deleting an artifact still used by live workers.
 

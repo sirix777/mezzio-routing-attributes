@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Sirix\Mezzio\Routing\Attributes;
 
+use Mezzio\Router\Exception\ExceptionInterface as RouterExceptionInterface;
 use Mezzio\Router\RouteCollectorInterface;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheGenerator;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheLoader;
@@ -12,6 +14,7 @@ use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheStorage;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 use Throwable;
 
+use function count;
 use function is_file;
 
 final readonly class CompiledRouteRegistrarCache implements RouteRegistrarCacheInterface
@@ -21,7 +24,8 @@ final readonly class CompiledRouteRegistrarCache implements RouteRegistrarCacheI
         private RouteCacheGenerator $cacheGenerator,
         private RouteCacheStorage $cacheStorage,
         private RouteCacheLoader $cacheLoader,
-        private string $configFingerprint = ''
+        private string $configFingerprint = '',
+        private ?LoggerInterface $logger = null
     ) {}
 
     public function registerRoutes(RouteCollectorInterface $collector, MiddlewarePipelineFactory $pipelineFactory): bool
@@ -40,10 +44,24 @@ final readonly class CompiledRouteRegistrarCache implements RouteRegistrarCacheI
             return false;
         }
 
+        $registeredBefore = count($collector->getRoutes());
+
         try {
             $registrar = $artifact['register'];
             $registrar($collector, $pipelineFactory);
         } catch (Throwable $error) {
+            // Nothing reached the collector yet, so extraction can still register every route once. Router
+            // errors (e.g. a clash with a route registered earlier) would recur on extraction, so they still fail.
+            if (! $error instanceof RouterExceptionInterface && count($collector->getRoutes()) === $registeredBefore) {
+                $this->logger?->warning('Compiled route cache artifact failed to register; falling back to route extraction.', [
+                    'operation'  => 'register',
+                    'cache_file' => $this->cacheFile,
+                    'exception'  => $error,
+                ]);
+
+                return false;
+            }
+
             throw new RuntimeException('Failed to register compiled routes: ' . $error->getMessage(), $error->getCode(), $error);
         }
 

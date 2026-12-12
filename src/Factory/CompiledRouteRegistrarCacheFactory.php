@@ -52,7 +52,8 @@ final class CompiledRouteRegistrarCacheFactory
             new RouteCacheGenerator(),
             new RouteCacheStorage($logger),
             new RouteCacheLoader(),
-            $configFingerprint
+            $configFingerprint,
+            $logger
         );
     }
 

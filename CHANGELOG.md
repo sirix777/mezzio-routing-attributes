@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A compiled route cache artifact that throws (other than a Mezzio router exception) while registering routes before it has added any route is now treated as a cache miss (routes are extracted and the artifact is rewritten per `cache.write_on_miss`) and logged as a warning, instead of failing boot. A failure after routes were added still fails boot, since registering again would duplicate them.
 - Route defaults written under the same key by two different modifier classes on one route no longer silently keep the last value: route extraction (including `routing-attributes:cache:warmup`) now fails with `InvalidRouteDefinitionException`. The same modifier class may still override its own keys (method over class, later over earlier). Applications that relied on the previous last-wins behavior across different modifiers must give one of the options a distinct key.
 
 ### Changed
