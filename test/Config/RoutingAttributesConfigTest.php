@@ -740,13 +740,13 @@ final class RoutingAttributesConfigTest extends TestCase
     public function testCacheFingerprintUsesInstalledPackageVersion(): void
     {
         $package = 'sirix/mezzio-routing-attributes';
-        self::assertTrue(InstalledVersions::isInstalled($package));
-        $config = self::cacheConfig([]);
+        $config  = self::cacheConfig([]);
+        // The dev-lowest CI job autoloads sources via PSR-4, so the package itself may not be registered.
+        $version = InstalledVersions::isInstalled($package)
+            ? InstalledVersions::getReference($package) ?? InstalledVersions::getPrettyVersion($package)
+            : null;
 
-        self::assertSame(
-            $config->cacheFingerprintFor(InstalledVersions::getReference($package) ?? InstalledVersions::getPrettyVersion($package)),
-            $config->cacheFingerprint()
-        );
+        self::assertSame($config->cacheFingerprintFor($version), $config->cacheFingerprint());
     }
 
     public function testCacheWriteOnMissDefaultsToTrue(): void

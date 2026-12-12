@@ -903,14 +903,14 @@ final class AttributeRouteProviderTest extends TestCase
         $cache->expects(self::never())->method('save');
 
         $collector = new RecordingRouteCollector();
-        new AttributeRouteProvider(
+        (new AttributeRouteProvider(
             $this->singleRouteExtractor(),
             [TestMiddleware::class],
             new DuplicateRouteResolver(),
             new MiddlewarePipelineFactory($this->createStub(ContainerInterface::class), new ServiceMiddlewareResolver()),
             $cache,
             writeOnMiss: false,
-        )->registerRoutes($collector);
+        ))->registerRoutes($collector);
 
         self::assertSame(['test.route'], array_map(static fn (Route $route): string => $route->getName(), $collector->getRoutes()));
     }
@@ -922,13 +922,13 @@ final class AttributeRouteProviderTest extends TestCase
         $cache->expects(self::once())->method('save')->willReturn(true);
 
         $collector = new RecordingRouteCollector();
-        new AttributeRouteProvider(
+        (new AttributeRouteProvider(
             $this->singleRouteExtractor(),
             [TestMiddleware::class],
             new DuplicateRouteResolver(),
             new MiddlewarePipelineFactory($this->createStub(ContainerInterface::class), new ServiceMiddlewareResolver()),
             $cache,
-        )->registerRoutes($collector);
+        ))->registerRoutes($collector);
 
         self::assertSame(['test.route'], array_map(static fn (Route $route): string => $route->getName(), $collector->getRoutes()));
     }
