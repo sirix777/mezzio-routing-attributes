@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `routing_attributes.cache.write_on_miss` (`bool`, default `true`). With `false`, a cache miss at runtime extracts routes in memory without writing the artifact, creating directories, or logging write errors; `routing-attributes:cache:warmup` still writes. The README now recommends this strict setup for production instead of requiring a read-only cache directory.
 - Optional `routing_attributes.modifier_priorities` configuration (modifier class => integer, higher runs earlier) orders middleware contributed by route attribute modifiers on each route. Unconfigured modifiers have priority `0` and equal priorities keep declaration order, so applications without this key behave as before. Middleware declared in route attributes and route defaults are not affected. The setting is part of the compiled cache fingerprint.
 
 ### Fixed

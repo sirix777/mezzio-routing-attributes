@@ -728,4 +728,68 @@ final class RoutingAttributesConfigTest extends TestCase
             'cache_release'                    => null,
         ])), $config->cacheFingerprint());
     }
+
+    public function testCacheWriteOnMissDefaultsToTrue(): void
+    {
+        self::assertTrue($this->cacheConfig([])->cacheWriteOnMiss);
+    }
+
+    public function testCacheWriteOnMissCanBeDisabled(): void
+    {
+        self::assertFalse($this->cacheConfig([
+            'write_on_miss' => false,
+        ])->cacheWriteOnMiss);
+    }
+
+    public function testCacheWriteOnMissMustBeBoolean(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('routing_attributes.cache.write_on_miss');
+
+        $this->cacheConfig([
+            'write_on_miss' => 'no',
+        ]);
+    }
+
+    public function testCacheWriteOnMissIgnoredWhenCacheDisabled(): void
+    {
+        $config = RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'cache' => [
+                    'enabled'       => false,
+                    'write_on_miss' => 'no',
+                ],
+            ],
+        ]);
+
+        self::assertTrue($config->cacheWriteOnMiss);
+    }
+
+    public function testCacheWriteOnMissDoesNotChangeFingerprint(): void
+    {
+        self::assertSame(
+            $this->cacheConfig([
+                'write_on_miss' => true,
+            ])->cacheFingerprint(),
+            $this->cacheConfig([
+                'write_on_miss' => false,
+            ])->cacheFingerprint()
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $extraCacheConfig
+     */
+    private function cacheConfig(array $extraCacheConfig): RoutingAttributesConfig
+    {
+        return RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'cache' => [
+                    'enabled' => true,
+                    'file'    => '/cache/routes.php',
+                    ...$extraCacheConfig,
+                ],
+            ],
+        ]);
+    }
 }

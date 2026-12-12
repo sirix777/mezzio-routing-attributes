@@ -22,6 +22,7 @@ use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\InMemoryContainer;
+use SirixTest\Mezzio\Routing\Attributes\TestAsset\RecordingRouteCollector;
 
 use function array_merge;
 use function file_put_contents;
@@ -158,6 +159,31 @@ final class AttributeRouteProviderFactoryTest extends TestCase
         $this->expectException(InvalidConfigurationException::class);
 
         (new AttributeRouteProviderFactory())($container);
+    }
+
+    public function testFactoryPassesWriteOnMiss(): void
+    {
+        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
+        $extractor->method('extract')->willReturn([]);
+        $cache = $this->createMock(RouteRegistrarCacheInterface::class);
+        $cache->method('registerRoutes')->willReturn(false);
+        $cache->expects(self::never())->method('save');
+
+        $container = $this->createContainerWithMiddlewarePipeline([
+            'config'                                => [
+                'routing_attributes' => [
+                    'cache' => [
+                        'enabled'       => true,
+                        'file'          => '/tmp/mezzio-routing-attributes.php',
+                        'write_on_miss' => false,
+                    ],
+                ],
+            ],
+            AttributeRouteExtractorInterface::class => $extractor,
+            RouteRegistrarCacheInterface::class     => $cache,
+        ]);
+
+        (new AttributeRouteProviderFactory())($container)->registerRoutes(new RecordingRouteCollector());
     }
 
     public function testAllowsCacheConfigurationWhenEnabled(): void

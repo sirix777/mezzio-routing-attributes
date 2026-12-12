@@ -18,6 +18,7 @@ use Sirix\Mezzio\Routing\Attributes\Cache\NullRouteRegistrarCache;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheGenerator;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheLoader;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheStorage;
+use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 use Sirix\Mezzio\Routing\Attributes\CompiledRouteRegistrarCache;
 use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveredClassesResolverInterface;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
@@ -30,6 +31,7 @@ use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\InMemoryContainer;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\RecordingRouteCollector;
 
+use function array_map;
 use function file_exists;
 use function file_get_contents;
 use function file_put_contents;
@@ -892,6 +894,53 @@ final class AttributeRouteProviderTest extends TestCase
 
         self::assertSame(1, $collector->routeCalls);
         self::assertStringContainsString("'register'", (string) file_get_contents($cacheFile));
+    }
+
+    public function testMissWithWriteOnMissDisabledRegistersRoutesWithoutSaving(): void
+    {
+        $cache = $this->createMock(RouteRegistrarCacheInterface::class);
+        $cache->method('registerRoutes')->willReturn(false);
+        $cache->expects(self::never())->method('save');
+
+        $collector = new RecordingRouteCollector();
+        new AttributeRouteProvider(
+            $this->singleRouteExtractor(),
+            [TestMiddleware::class],
+            new DuplicateRouteResolver(),
+            new MiddlewarePipelineFactory($this->createStub(ContainerInterface::class), new ServiceMiddlewareResolver()),
+            $cache,
+            writeOnMiss: false,
+        )->registerRoutes($collector);
+
+        self::assertSame(['test.route'], array_map(static fn (Route $route): string => $route->getName(), $collector->getRoutes()));
+    }
+
+    public function testMissWithWriteOnMissEnabledSavesOnce(): void
+    {
+        $cache = $this->createMock(RouteRegistrarCacheInterface::class);
+        $cache->method('registerRoutes')->willReturn(false);
+        $cache->expects(self::once())->method('save')->willReturn(true);
+
+        $collector = new RecordingRouteCollector();
+        new AttributeRouteProvider(
+            $this->singleRouteExtractor(),
+            [TestMiddleware::class],
+            new DuplicateRouteResolver(),
+            new MiddlewarePipelineFactory($this->createStub(ContainerInterface::class), new ServiceMiddlewareResolver()),
+            $cache,
+        )->registerRoutes($collector);
+
+        self::assertSame(['test.route'], array_map(static fn (Route $route): string => $route->getName(), $collector->getRoutes()));
+    }
+
+    private function singleRouteExtractor(): AttributeRouteExtractorInterface
+    {
+        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
+        $extractor->method('extract')->willReturn([
+            new RouteDefinition('/test', ['GET'], TestMiddleware::class, 'process', [], 'test.route'),
+        ]);
+
+        return $extractor;
     }
 
     /**

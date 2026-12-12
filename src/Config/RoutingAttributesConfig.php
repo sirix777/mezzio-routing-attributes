@@ -50,7 +50,8 @@ final readonly class RoutingAttributesConfig
         public string $discoveryStrategy,
         public array $discoveryPsr4Mappings,
         public bool $discoveryPsr4FallbackToToken,
-        public array $modifierPriorities = []
+        public array $modifierPriorities = [],
+        public bool $cacheWriteOnMiss = true
     ) {}
 
     public static function fromRootConfig(mixed $config): self
@@ -88,7 +89,8 @@ final readonly class RoutingAttributesConfig
             discoveryStrategy: $discovery['strategy'],
             discoveryPsr4Mappings: $discovery['psr4Mappings'],
             discoveryPsr4FallbackToToken: $discovery['psr4FallbackToToken'],
-            modifierPriorities: self::parseModifierPriorities($routingAttributesConfig)
+            modifierPriorities: self::parseModifierPriorities($routingAttributesConfig),
+            cacheWriteOnMiss: $cache['write_on_miss']
         );
     }
 
