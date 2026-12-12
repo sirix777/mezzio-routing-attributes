@@ -5,10 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html) for the documented `1.x` public API.
 
-## [1.6.0] - 2026-12-11
+## [1.6.0] - 2026-12-12
 
 ### Added
 
+- Routes dropped by `duplicate_strategy=ignore` are logged as a PSR-3 `warning` (`Ignored duplicate attribute route.`) with the reason, path, methods, name, dropped handler, and kept handler, when a logger service is available. Filtering is unchanged.
 - `routing_attributes.cache.write_on_miss` (`bool`, default `true`). With `false`, a cache miss at runtime extracts routes in memory without writing the artifact, creating directories, or logging write errors; `routing-attributes:cache:warmup` still writes. The README now recommends this strict setup for production instead of requiring a read-only cache directory.
 - Optional `routing_attributes.modifier_priorities` configuration (modifier class => integer, higher runs earlier) orders middleware contributed by route attribute modifiers on each route. Unconfigured modifiers have priority `0` and equal priorities keep declaration order, so applications without this key behave as before. Middleware declared in route attributes and route defaults are not affected. The setting is part of the compiled cache fingerprint.
 

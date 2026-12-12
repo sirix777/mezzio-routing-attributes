@@ -129,6 +129,8 @@ return [
 ];
 ```
 
+`duplicate_strategy` decides what happens when two attribute routes share a name or a path with overlapping methods: `throw` (default) fails route extraction; `ignore` keeps the route that comes first (configured `classes` order, then discovery order) and drops the later one. Each dropped route is logged as a `warning` (`Ignored duplicate attribute route.`) with `reason`, `path`, `methods`, `name`, `handler`, and `kept_handler`, when a PSR-3 logger is available (see [logging](#optional-cache-failure-logging-with-sirixmonolog)). Check these warnings: a dropped route may be the one carrying authentication or authorization attributes.
+
 Supported `routing_attributes.cache` keys:
 
 - `enabled` (`bool`)
@@ -223,7 +225,7 @@ On POSIX systems, `tempnam()` creates the temporary artifact with mode `0600`, a
 composer require sirix/monolog
 ```
 
-Configure a real handler as described in the [`sirix/monolog` documentation](https://github.com/sirix777/sirix-monolog/blob/main/README.md); its default logger is a no-op. This package logs cache write failures at the `error` level with `operation`, `cache_file`, and filesystem-error context, and an artifact that fails to register and falls back to extraction at the `warning` level with `operation`, `cache_file`, and `exception`.
+Configure a real handler as described in the [`sirix/monolog` documentation](https://github.com/sirix777/sirix-monolog/blob/main/README.md); its default logger is a no-op. This package logs cache write failures at the `error` level with `operation`, `cache_file`, and filesystem-error context, and an artifact that fails to register and falls back to extraction at the `warning` level with `operation`, `cache_file`, and `exception`. Routes dropped by `duplicate_strategy=ignore` are logged at the `warning` level too.
 
 Recommended sequence: deploy the new release, run `routing-attributes:cache:warmup`, activate the release/artifact, then reload long-running workers. If a deployment must delete a cache file, do so only as the deploy user and immediately warm a replacement; avoid deleting an artifact still used by live workers.
 
