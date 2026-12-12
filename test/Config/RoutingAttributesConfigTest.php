@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace SirixTest\Mezzio\Routing\Attributes\Config;
 
+use Composer\InstalledVersions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
@@ -707,7 +708,7 @@ final class RoutingAttributesConfigTest extends TestCase
         );
     }
 
-    public function testCacheFingerprintWithoutModifierPrioritiesMatchesPreviousFormat(): void
+    public function testCacheFingerprintOmitsEmptyModifierPriorities(): void
     {
         $config = RoutingAttributesConfig::fromRootConfig([
             'routing_attributes' => [
@@ -715,7 +716,6 @@ final class RoutingAttributesConfigTest extends TestCase
             ],
         ]);
 
-        // Artifacts warmed before modifier priorities existed must stay valid for applications that do not use them.
         self::assertSame(hash('sha256', serialize([
             'classes'                          => ['App\Handler\PingHandler'],
             'duplicate_strategy'               => 'throw',
@@ -726,7 +726,27 @@ final class RoutingAttributesConfigTest extends TestCase
             'discovery_psr4_mappings'          => [],
             'discovery_psr4_fallback_to_token' => true,
             'cache_release'                    => null,
-        ])), $config->cacheFingerprint());
+            'package_version'                  => 'v',
+        ])), $config->cacheFingerprintFor('v'));
+    }
+
+    public function testCacheFingerprintDependsOnPackageVersion(): void
+    {
+        $config = self::cacheConfig([]);
+
+        self::assertNotSame($config->cacheFingerprintFor('a'), $config->cacheFingerprintFor('b'));
+    }
+
+    public function testCacheFingerprintUsesInstalledPackageVersion(): void
+    {
+        $package = 'sirix/mezzio-routing-attributes';
+        self::assertTrue(InstalledVersions::isInstalled($package));
+        $config = self::cacheConfig([]);
+
+        self::assertSame(
+            $config->cacheFingerprintFor(InstalledVersions::getReference($package) ?? InstalledVersions::getPrettyVersion($package)),
+            $config->cacheFingerprint()
+        );
     }
 
     public function testCacheWriteOnMissDefaultsToTrue(): void

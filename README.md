@@ -173,7 +173,7 @@ JSON output is an array of objects with string fields `name`, `path`, `methods`,
 
 ## Compiled Cache Behavior
 
-- Each artifact includes a format version and a fingerprint of the effective route-producing configuration and optional `cache.release` identifier. If either does not match, it is a cache miss.
+- Each artifact includes a format version and a fingerprint of the effective route-producing configuration, the optional `cache.release` identifier, and the installed version of this package. If either does not match, it is a cache miss, so updating this package invalidates existing artifacts: warm the cache again after `composer update`.
 - If `cache.enabled=true` and the artifact matches, routes are registered from compiled cache.
 - If the file is missing, invalid, or stale, routes are extracted/discovered and, unless `cache.write_on_miss=false`, the package attempts to rebuild it.
 - Cache writes are best-effort: write failures do not break application boot, but they leave the next boot on the non-compiled path.
