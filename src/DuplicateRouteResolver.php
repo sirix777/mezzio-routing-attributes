@@ -7,6 +7,7 @@ namespace Sirix\Mezzio\Routing\Attributes;
 use Mezzio\Router\Route;
 use Psr\Log\LoggerInterface;
 use Sirix\Mezzio\Routing\Attributes\Exception\DuplicateRouteDefinitionException;
+use Throwable;
 
 use function array_map;
 use function implode;
@@ -97,14 +98,18 @@ final readonly class DuplicateRouteResolver
 
     private function logIgnored(string $reason, RouteDefinition $route, string $name, RouteDefinition $keptRoute): void
     {
-        $this->logger?->warning('Ignored duplicate attribute route.', [
-            'reason'       => $reason,
-            'path'         => $route->path,
-            'methods'      => $this->methodsToDebugString($route->methods),
-            'name'         => $name,
-            'handler'      => $route->handlerService . '::' . $route->handlerMethod,
-            'kept_handler' => $keptRoute->handlerService . '::' . $keptRoute->handlerMethod,
-        ]);
+        try {
+            $this->logger?->warning('Ignored duplicate attribute route.', [
+                'reason'       => $reason,
+                'path'         => $route->path,
+                'methods'      => $this->methodsToDebugString($route->methods),
+                'name'         => $name,
+                'handler'      => $route->handlerService . '::' . $route->handlerMethod,
+                'kept_handler' => $keptRoute->handlerService . '::' . $keptRoute->handlerMethod,
+            ]);
+        } catch (Throwable) {
+            // Logging is optional and must never interfere with route registration.
+        }
     }
 
     /**

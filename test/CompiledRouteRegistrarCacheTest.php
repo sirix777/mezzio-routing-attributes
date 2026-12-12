@@ -112,6 +112,16 @@ final class CompiledRouteRegistrarCacheTest extends TestCase
         self::assertSame([], $collector->getRoutes());
     }
 
+    public function testLoggerFailureDoesNotPreventFallbackToExtraction(): void
+    {
+        $cacheFile = $this->createCacheFilePath();
+        $this->writeArtifact($cacheFile, "throw new \\RuntimeException('boom');");
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->willThrowException(new RuntimeException('Logger failed.'));
+
+        self::assertFalse($this->createCache($cacheFile, '', $logger)->registerRoutes(new RecordingRouteCollector(), $this->pipelineFactory()));
+    }
+
     public function testRouterExceptionBeforeAnyRouteStillThrows(): void
     {
         $cacheFile = $this->createCacheFilePath();
