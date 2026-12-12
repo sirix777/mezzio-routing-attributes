@@ -129,7 +129,7 @@ return [
 ];
 ```
 
-`duplicate_strategy` decides what happens when two attribute routes share a name or a path with overlapping methods: `throw` (default) fails route extraction; `ignore` keeps the route that comes first (configured `classes` order, then discovery order) and drops the later one. Each dropped route is logged as a `warning` (`Ignored duplicate attribute route.`) with `reason`, `path`, `methods`, `name`, `handler`, and `kept_handler`, when a PSR-3 logger is available (see [logging](#optional-cache-failure-logging-with-sirixmonolog)). Check these warnings: a dropped route may be the one carrying authentication or authorization attributes.
+`duplicate_strategy` decides what happens when two attribute routes share a name or a path with overlapping methods: `throw` (default) fails route extraction; `ignore` keeps the route that comes first (configured `classes` order, then discovery order) and drops the later one. Each dropped route is logged as a `warning` (`Ignored duplicate attribute route.`) with `reason`, `path`, `methods`, `name`, `handler`, and `kept_handler`, when a PSR-3 logger is available (see [logging](#optional-cache-failure-logging-with-sirixmonolog)). Duplicates are resolved only while routes are extracted (a cache miss or `routing-attributes:cache:warmup`), so with a warm cache these warnings appear during warmup, not at runtime. Check them: a dropped route may be the one carrying authentication or authorization attributes.
 
 Supported `routing_attributes.cache` keys:
 
@@ -213,7 +213,7 @@ php vendor/bin/laminas routing-attributes:cache:clear --file=data/cache/custom-r
 
 `--file` bypasses the configured cache path and deletes the exact path supplied. Treat it as a deploy-only administrative override; never construct it from untrusted input.
 
-A PHP cache artifact is executable code. With the default `cache.write_on_miss=true`, the runtime user writes the artifact itself on a miss, so the cache directory must be writable by that user, and anyone who can write there can make the application run their code. For production we recommend the strict setup: set `cache.write_on_miss=false`, warm the artifact during deploy, and use a release-specific, deploy-owned cache directory that the runtime user can only read. In either setup, never place the artifact in upload or other shared-writable locations: pathname checks cannot make a directory writable by an attacker safe from replacement races.
+A PHP cache artifact is executable code. With the default `cache.write_on_miss=true`, the runtime user writes the artifact itself on a miss whenever the cache directory is writable by that user (writes to a read-only directory fail best-effort and are logged), and anyone who can write there can make the application run their code. For production we recommend the strict setup: set `cache.write_on_miss=false`, warm the artifact during deploy, and use a release-specific, deploy-owned cache directory that the runtime user can only read. In either setup, never place the artifact in upload or other shared-writable locations: pathname checks cannot make a directory writable by an attacker safe from replacement races.
 
 On POSIX systems, `tempnam()` creates the temporary artifact with mode `0600`, and the atomic rename preserves that mode. When deploy and runtime use different users, the application must explicitly grant the runtime user read access after warmup through its own group or ACL policy.
 
