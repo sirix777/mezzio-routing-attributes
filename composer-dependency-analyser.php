@@ -16,6 +16,8 @@ return $config
         ],
         [ErrorType::DEV_DEPENDENCY_IN_PROD]
     )
+    // OPcache is optional: RouteCacheStorage invalidates the artifact only when opcache_invalidate() exists.
+    ->ignoreErrorsOnExtension('ext-zend-opcache', [ErrorType::SHADOW_DEPENDENCY])
     ->ignoreUnknownClasses([
         // These providers are exercised with their real packages in isolated compatibility jobs.
         Mezzio\ConfigProvider::class,

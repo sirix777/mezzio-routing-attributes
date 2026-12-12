@@ -79,6 +79,12 @@ final readonly class CompiledRouteRegistrarCache implements RouteRegistrarCacheI
     {
         $content = $this->cacheGenerator->generate($routes, $this->configFingerprint);
 
-        return $this->cacheStorage->save($this->cacheFile, $content);
+        if (! $this->cacheStorage->save($this->cacheFile, $content)) {
+            return false;
+        }
+
+        $this->cacheLoader->forget($this->cacheFile);
+
+        return true;
     }
 }

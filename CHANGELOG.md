@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A rewritten compiled route cache artifact is now invalidated in opcache, so it is picked up even with `opcache.validate_timestamps=0` instead of serving the replaced artifact until opcache is reset. The invalidation applies only to the opcache of the process that writes the artifact: a `routing-attributes:cache:warmup` run from the CLI does not invalidate PHP-FPM's opcache, so when warmup rewrites a path that PHP-FPM has already cached, reload PHP-FPM or invalidate the path in it (or warm into a new, release-specific path). When the opcache API is restricted (`opcache.restrict_api`), the invalidation warning is logged and the save still succeeds, even under an error handler that converts warnings to exceptions.
-- A compiled route cache artifact that throws (other than a Mezzio router exception) while registering routes before it has added any route is now treated as a cache miss (routes are extracted and the artifact is rewritten per `cache.write_on_miss`) and logged as a warning (a logger that throws is ignored), instead of failing boot. A failure after routes were added still fails boot, since registering again would duplicate them.
+- A compiled route cache artifact that throws (other than a Mezzio router exception) while registering routes before it has added any route is now treated as a cache miss (routes are extracted and the artifact is rewritten per `cache.write_on_miss`) and logged as a warning (a logger that throws is ignored), instead of failing boot. A failure after routes were added still fails boot, since registering again would duplicate them. After the rewritten artifact is saved, the same provider instance registers from the new artifact instead of the remembered broken one.
 - Route defaults written under the same key by two different modifier classes on one route no longer silently keep the last value: route extraction (including `routing-attributes:cache:warmup`) now fails with `InvalidRouteDefinitionException`. The same modifier class may still override its own keys (method over class, later over earlier). Applications that relied on the previous last-wins behavior across different modifiers must give one of the options a distinct key.
+- A listed class without route attributes no longer fails route extraction because of its modifier attributes (for example, two different modifiers claiming one default key); such a class registers no routes, as before.
 
 ### Changed
 
@@ -26,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A test fixture method is no longer empty, so newer Rector releases keep the non-public method that the test exercises.
 - `RoutingAttributesConfig::DUPLICATE_STRATEGY_*` now reference `DuplicateRouteResolver::STRATEGY_*`, the single source of the `throw`/`ignore` values; the values are unchanged.
 - README: attribute routes are registered before the routes in `config/routes.php`.
+- Development: tests run on PHP 8.3 again and pass when the package is not registered in Composer (lowest-dependency job); `composer analyse-deps` treats the optional `ext-zend-opcache` as allowed.
 
 ### Deprecated
 
