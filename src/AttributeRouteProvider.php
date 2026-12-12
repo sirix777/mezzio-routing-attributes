@@ -12,7 +12,10 @@ use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 
 final readonly class AttributeRouteProvider
 {
-    public const string DUPLICATE_STRATEGY_THROW  = DuplicateRouteResolver::STRATEGY_THROW;
+    /** @deprecated Use DuplicateRouteResolver::STRATEGY_THROW instead; removed in 2.0. */
+    public const string DUPLICATE_STRATEGY_THROW = DuplicateRouteResolver::STRATEGY_THROW;
+
+    /** @deprecated Use DuplicateRouteResolver::STRATEGY_IGNORE instead; removed in 2.0. */
     public const string DUPLICATE_STRATEGY_IGNORE = DuplicateRouteResolver::STRATEGY_IGNORE;
 
     private RouteDefinitionResolver $routeDefinitionResolver;

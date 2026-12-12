@@ -28,7 +28,9 @@ final readonly class RouteDefinitionBuilder
     private ModifierCollectionRegistry $modifierCollectionRegistry;
 
     /**
-     * @param array<string, int> $modifierPriorities modifier class => priority, higher runs earlier
+     * @param null|ModifierCollectionRegistry $modifierCollectionRegistry deprecated: serves only the legacy
+     *                                                                    collectClassModifiers() tuple bridge; removed in 2.0
+     * @param array<string, int>              $modifierPriorities         modifier class => priority, higher runs earlier
      */
     public function __construct(
         private RouteAttributeReader $attributeReader,
@@ -56,6 +58,8 @@ final readonly class RouteDefinitionBuilder
      * @param list<Route>                                                                                         $classRoutes
      * @param list<Route>                                                                                         $methodRoutes
      * @param null|array{list<MiddlewareSpecification|non-empty-string>, array<string, mixed>}|ModifierCollection $classModifiers
+     *                                                                                                                            passing the array tuple from collectClassModifiers() is deprecated and removed in 2.0; pass the
+     *                                                                                                                            ModifierCollection from collectClassModifierCollection()
      *
      * @return list<RouteDefinition>
      */
@@ -88,7 +92,7 @@ final readonly class RouteDefinitionBuilder
      *
      * @deprecated The returned tuple is supported only by a subsequent call to
      *     buildForMethodWithAttributes() on this builder instance. Use
-     *     collectClassModifierCollection() instead.
+     *     collectClassModifierCollection() instead. Removed in 2.0.
      */
     public function collectClassModifiers(ReflectionClass $classReflection, string $className): array
     {

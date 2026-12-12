@@ -245,6 +245,8 @@ In RoadRunner/Swoole-style runtimes, reload workers after a newly warmed artifac
 
 Response examples use `Laminas\Diactoros\Response\JsonResponse`; install `laminas/laminas-diactoros` if it is not already available, or substitute your application's PSR-7 response implementation. Register each example handler as a container service and add it to `routing_attributes.classes` (or discovery). The two `PingHandler` examples below are alternatives.
 
+Attribute routes are registered by a delegator when the container creates `Mezzio\Router\RouteCollector`, so they are added **before** the routes in `config/routes.php`. A router that picks the first registered match among overlapping patterns therefore prefers the attribute route, and a `config/routes.php` entry that repeats an attribute route's name, or path and method, is rejected by Mezzio's duplicate-route detection.
+
 Method-level attribute:
 
 ```php

@@ -12,6 +12,8 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Psr\Log\LoggerInterface;
+use Sirix\Mezzio\Routing\Attributes\AttributeRouteProvider;
+use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Exception\DuplicateRouteDefinitionException;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
@@ -197,5 +199,15 @@ final class DuplicateRouteResolverTest extends TestCase
             new RouteDefinition('/one', ['GET'], 'service.a', 'handle', [], 'same'),
             new RouteDefinition('/two', ['GET'], 'service.b', 'handle', [], 'same'),
         ]);
+    }
+
+    public function testDuplicateStrategyConstantsKeepTheirValues(): void
+    {
+        self::assertSame('throw', DuplicateRouteResolver::STRATEGY_THROW);
+        self::assertSame('ignore', DuplicateRouteResolver::STRATEGY_IGNORE);
+        self::assertSame(DuplicateRouteResolver::STRATEGY_THROW, RoutingAttributesConfig::DUPLICATE_STRATEGY_THROW);
+        self::assertSame(DuplicateRouteResolver::STRATEGY_IGNORE, RoutingAttributesConfig::DUPLICATE_STRATEGY_IGNORE);
+        self::assertSame(DuplicateRouteResolver::STRATEGY_THROW, AttributeRouteProvider::DUPLICATE_STRATEGY_THROW);
+        self::assertSame(DuplicateRouteResolver::STRATEGY_IGNORE, AttributeRouteProvider::DUPLICATE_STRATEGY_IGNORE);
     }
 }
