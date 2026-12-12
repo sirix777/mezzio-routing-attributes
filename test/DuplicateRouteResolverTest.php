@@ -11,6 +11,8 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
+use Psr\Log\LoggerInterface;
+use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Exception\DuplicateRouteDefinitionException;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
@@ -131,5 +133,84 @@ final class DuplicateRouteResolverTest extends TestCase
 
         self::assertCount(1, $collector->getRoutes());
         self::assertSame('route.a', $collector->getRoutes()[0]->getName());
+    }
+
+    public function testIgnoredDuplicateNameLogsWarning(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with('Ignored duplicate attribute route.', [
+            'reason'       => 'name',
+            'path'         => '/two',
+            'methods'      => 'GET',
+            'name'         => 'same',
+            'handler'      => 'service.b::handle',
+            'kept_handler' => 'service.a::handle',
+        ]);
+
+        (new DuplicateRouteResolver(DuplicateRouteResolver::STRATEGY_IGNORE, $logger))->resolve([
+            new RouteDefinition('/one', ['GET'], 'service.a', 'handle', [], 'same'),
+            new RouteDefinition('/two', ['GET'], 'service.b', 'handle', [], 'same'),
+        ]);
+    }
+
+    public function testIgnoredDuplicatePathLogsWarning(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with('Ignored duplicate attribute route.', [
+            'reason'       => 'path_and_methods',
+            'path'         => '/same',
+            'methods'      => 'GET',
+            'name'         => 'route.b',
+            'handler'      => 'service.b::handle',
+            'kept_handler' => 'service.a::handle',
+        ]);
+
+        (new DuplicateRouteResolver(DuplicateRouteResolver::STRATEGY_IGNORE, $logger))->resolve([
+            new RouteDefinition('/same', ['GET'], 'service.a', 'handle', [], 'route.a'),
+            new RouteDefinition('/same', ['GET'], 'service.b', 'handle', [], 'route.b'),
+        ]);
+    }
+
+    public function testLoggerFailureDoesNotPreventIgnoringDuplicate(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->willThrowException(new RuntimeException('Logger failed.'));
+        $kept = new RouteDefinition('/one', ['GET'], 'service.a', 'handle', [], 'same');
+
+        $routes = (new DuplicateRouteResolver(DuplicateRouteResolver::STRATEGY_IGNORE, $logger))->resolve([
+            $kept,
+            new RouteDefinition('/two', ['GET'], 'service.b', 'handle', [], 'same'),
+        ]);
+
+        self::assertSame([$kept], $routes);
+    }
+
+    public function testKeptHandlerIsTheOverlappedRoute(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning')->with(
+            'Ignored duplicate attribute route.',
+            self::callback(static fn (array $context): bool => 'service.c::handle' === $context['handler']
+                && 'service.b::handle' === $context['kept_handler'])
+        );
+
+        (new DuplicateRouteResolver(DuplicateRouteResolver::STRATEGY_IGNORE, $logger))->resolve([
+            new RouteDefinition('/x', ['GET'], 'service.a', 'handle', [], 'route.a'),
+            new RouteDefinition('/x', ['POST'], 'service.b', 'handle', [], 'route.b'),
+            new RouteDefinition('/x', ['POST'], 'service.c', 'handle', [], 'route.c'),
+        ]);
+    }
+
+    public function testThrowStrategyDoesNotLog(): void
+    {
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::never())->method('warning');
+
+        $this->expectException(DuplicateRouteDefinitionException::class);
+
+        (new DuplicateRouteResolver(DuplicateRouteResolver::STRATEGY_THROW, $logger))->resolve([
+            new RouteDefinition('/one', ['GET'], 'service.a', 'handle', [], 'same'),
+            new RouteDefinition('/two', ['GET'], 'service.b', 'handle', [], 'same'),
+        ]);
     }
 }

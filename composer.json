@@ -21,6 +21,7 @@
     ],
     "require": {
         "php": "~8.3.0 || ~8.4.0 || ~8.5.0 || ~8.6.0",
+        "composer-runtime-api": "^2.0",
         "ext-tokenizer": "*",
         "mezzio/mezzio-router": "^3.15 || ^4.1",
         "psr/container": "^1.0 || ^2.0",
@@ -42,7 +43,7 @@
     "suggest": {
         "laminas/laminas-cli": "Enables routing-attributes CLI command registration.",
         "mezzio/mezzio-tooling": "Enables integration with the Mezzio routes list command.",
-        "psr/log": "Provides PSR-3 types; register Psr\\Log\\LoggerInterface in the container to receive compiled route-cache write failures.",
+        "psr/log": "Provides PSR-3 types; register Psr\\Log\\LoggerInterface in the container to receive compiled route-cache write failures, artifact registration fallbacks, and routes dropped by duplicate_strategy=ignore.",
         "symfony/console": "Provides base Console command APIs used by the optional CLI commands."
     },
     "autoload": {

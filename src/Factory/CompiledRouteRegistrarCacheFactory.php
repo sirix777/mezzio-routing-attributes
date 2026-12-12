@@ -15,7 +15,6 @@ use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheStorage;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 use Sirix\Mezzio\Routing\Attributes\CompiledRouteRegistrarCache;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
-use Throwable;
 
 final class CompiledRouteRegistrarCacheFactory
 {
@@ -34,7 +33,7 @@ final class CompiledRouteRegistrarCacheFactory
         return $this->createFromCacheFile(
             $config->cacheFile,
             $config->cacheFingerprint(),
-            $this->resolveOptionalLogger($container)
+            OptionalLoggerResolver::resolve($container)
         );
     }
 
@@ -52,22 +51,8 @@ final class CompiledRouteRegistrarCacheFactory
             new RouteCacheGenerator(),
             new RouteCacheStorage($logger),
             new RouteCacheLoader(),
-            $configFingerprint
+            $configFingerprint,
+            $logger
         );
-    }
-
-    private function resolveOptionalLogger(ContainerInterface $container): ?LoggerInterface
-    {
-        if (! $container->has(LoggerInterface::class)) {
-            return null;
-        }
-
-        try {
-            $logger = $container->get(LoggerInterface::class);
-        } catch (Throwable) {
-            return null;
-        }
-
-        return $logger instanceof LoggerInterface ? $logger : null;
     }
 }

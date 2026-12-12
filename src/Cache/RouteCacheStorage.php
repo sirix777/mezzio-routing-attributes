@@ -10,10 +10,12 @@ use Throwable;
 use function dirname;
 use function file_exists;
 use function file_put_contents;
+use function function_exists;
 use function is_dir;
 use function is_link;
 use function lstat;
 use function mkdir;
+use function opcache_invalidate;
 use function rename;
 use function strlen;
 use function tempnam;
@@ -111,7 +113,22 @@ final readonly class RouteCacheStorage
             }
         }
 
-        return CapturedError::run(fn () => rename($temporaryFile, $cacheFile), $error);
+        if (! CapturedError::run(fn () => rename($temporaryFile, $cacheFile), $error)) {
+            return false;
+        }
+
+        // Without timestamp validation opcache would keep serving the replaced artifact from memory.
+        // The artifact is already replaced, so a restricted opcache API is only logged.
+        $invalidateError = null;
+        if (function_exists('opcache_invalidate')) {
+            CapturedError::run(fn () => opcache_invalidate($cacheFile, true), $invalidateError);
+        }
+
+        if (null !== $invalidateError) {
+            $this->reportFailure('invalidate_opcache', $cacheFile, $invalidateError);
+        }
+
+        return true;
     }
 
     private function reportFailure(string $operation, string $cacheFile, ?string $error): void

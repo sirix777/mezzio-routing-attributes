@@ -7,16 +7,23 @@ namespace SirixTest\Mezzio\Routing\Attributes\Factory;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
 use Sirix\Mezzio\Routing\Attributes\Cache\NullRouteRegistrarCache;
+use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheGenerator;
 use Sirix\Mezzio\Routing\Attributes\CompiledRouteRegistrarCache;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 use Sirix\Mezzio\Routing\Attributes\Factory\CompiledRouteRegistrarCacheFactory;
+use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
+use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\InMemoryContainer;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\LoggerResolutionSpyContainer;
+use SirixTest\Mezzio\Routing\Attributes\TestAsset\RecordingRouteCollector;
 
+use function file_put_contents;
 use function mkdir;
 use function rmdir;
 use function sys_get_temp_dir;
 use function uniqid;
+use function unlink;
+use function var_export;
 
 final class CompiledRouteRegistrarCacheFactoryTest extends TestCase
 {
@@ -126,6 +133,41 @@ final class CompiledRouteRegistrarCacheFactoryTest extends TestCase
             self::assertFalse($cache->save([]));
         } finally {
             rmdir($cacheFile);
+        }
+    }
+
+    public function testInvokeForwardsRegistrationFallbackToOptionalContainerLogger(): void
+    {
+        $cacheFile = sys_get_temp_dir() . '/routing-attributes-cache-fallback-' . uniqid('', true) . '.php';
+        $config    = [
+            'routing_attributes' => [
+                'cache' => [
+                    'enabled' => true,
+                    'file'    => $cacheFile,
+                ],
+            ],
+        ];
+        file_put_contents($cacheFile, "<?php\n\nreturn [\n"
+            . "    'format_version' => " . RouteCacheGenerator::FORMAT_VERSION . ",\n"
+            . "    'config_fingerprint' => " . var_export(RoutingAttributesConfig::fromRootConfig($config)->cacheFingerprint(), true) . ",\n"
+            . "    'register' => static function(\$collector, \$pipelineFactory): void { throw new \\RuntimeException('boom'); },\n"
+            . "];\n");
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('warning');
+        $container = new InMemoryContainer([
+            'config'               => $config,
+            LoggerInterface::class => $logger,
+        ]);
+
+        try {
+            $cache = (new CompiledRouteRegistrarCacheFactory())($container);
+
+            self::assertFalse($cache->registerRoutes(
+                new RecordingRouteCollector(),
+                new MiddlewarePipelineFactory(new InMemoryContainer([]), new ServiceMiddlewareResolver())
+            ));
+        } finally {
+            unlink($cacheFile);
         }
     }
 }

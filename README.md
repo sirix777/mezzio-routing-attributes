@@ -68,6 +68,7 @@ The stable public API for `1.x` is:
   - `cache.enabled`
   - `cache.file`
   - `cache.release`
+  - `cache.write_on_miss`
 - Extension contract for custom route metadata attributes:
   - `Sirix\Mezzio\Routing\Contracts\RouteAttributeModifierInterface`
 - Package integration entry point:
@@ -121,16 +122,21 @@ return [
             'file' => 'data/cache/mezzio-routing-attributes.php',
             // Set to a unique application build/release identifier in production.
             'release' => null,
+            // Set to false when the runtime must never write the artifact (warm it during deploy).
+            'write_on_miss' => true,
         ],
     ],
 ];
 ```
+
+`duplicate_strategy` decides what happens when two attribute routes share a name or a path with overlapping methods: `throw` (default) fails route extraction; `ignore` keeps the route that comes first (configured `classes` order, then discovery order) and drops the later one. Each dropped route is logged as a `warning` (`Ignored duplicate attribute route.`) with `reason`, `path`, `methods`, `name`, `handler`, and `kept_handler`, when a PSR-3 logger is available (see [logging](#optional-cache-failure-logging-with-sirixmonolog)). Duplicates are resolved only while routes are extracted (a cache miss or `routing-attributes:cache:warmup`), so with a warm cache these warnings appear during warmup, not at runtime. Check them: a dropped route may be the one carrying authentication or authorization attributes.
 
 Supported `routing_attributes.cache` keys:
 
 - `enabled` (`bool`)
 - `file` (`non-empty string`, required when `enabled=true`)
 - `release` (`null|non-empty string`, optional): an application-controlled deployment/release identifier.
+- `write_on_miss` (`bool`, optional, default `true`): whether a cache miss at runtime writes a new artifact. With `false`, a miss extracts routes in memory only, without creating directories, writing files, or logging write errors; only `routing-attributes:cache:warmup` writes the artifact.
 
 Load `Sirix\Mezzio\Routing\Attributes\ConfigProvider` in your application's configuration aggregator (accept automatic registration if offered by the installer). It registers the package's own factories; application handlers, middleware service IDs, and specification factory service IDs must still resolve through your PSR-11 container. A class listed in `routing_attributes.classes` is not automatically registered as a container service. Keep application classes autoloadable and configure their services/factories or aliases in the container.
 
@@ -169,9 +175,10 @@ JSON output is an array of objects with string fields `name`, `path`, `methods`,
 
 ## Compiled Cache Behavior
 
-- Each artifact includes a format version and a fingerprint of the effective route-producing configuration and optional `cache.release` identifier. If either does not match, it is a cache miss.
+- Each artifact includes a format version and a fingerprint of the effective route-producing configuration, the optional `cache.release` identifier, and the installed version of this package. If either does not match, it is a cache miss, so updating this package invalidates existing artifacts: warm the cache again after `composer update`.
 - If `cache.enabled=true` and the artifact matches, routes are registered from compiled cache.
-- If the file is missing, invalid, or stale, routes are extracted/discovered and the package attempts to rebuild it.
+- If a matching artifact throws while registering routes before it has added any route, and the error is not a Mezzio router exception (such as a clash with a route registered earlier, which extraction would hit again), it is treated as a cache miss: routes are extracted instead (and the artifact is rewritten unless `cache.write_on_miss=false`). If it fails after adding routes, boot fails with `RuntimeException`, because registering again would duplicate routes.
+- If the file is missing, invalid, or stale, routes are extracted/discovered and, unless `cache.write_on_miss=false`, the package attempts to rebuild it.
 - Cache writes are best-effort: write failures do not break application boot, but they leave the next boot on the non-compiled path.
 - Write failures are sent to `Psr\Log\LoggerInterface` only when both `psr/log` is installed and that service is registered in the application container.
 - Cache format is optimized for startup speed and keeps middleware pipeline resolution lazy per service.
@@ -206,7 +213,7 @@ php vendor/bin/laminas routing-attributes:cache:clear --file=data/cache/custom-r
 
 `--file` bypasses the configured cache path and deletes the exact path supplied. Treat it as a deploy-only administrative override; never construct it from untrusted input.
 
-Production deployments **must** use a release-specific, deploy-owned cache directory that the runtime user cannot write. Only the deploy user may create or remove the artifact; the web/runtime user needs read-only access to the completed artifact and its directory. Do not place it in upload or other shared-writable locations: a PHP cache artifact is executable code, and pathname checks cannot make a directory writable by an attacker safe from replacement races.
+A PHP cache artifact is executable code. With the default `cache.write_on_miss=true`, the runtime user writes the artifact itself on a miss whenever the cache directory is writable by that user (writes to a read-only directory fail best-effort and are logged), and anyone who can write there can make the application run their code. For production we recommend the strict setup: set `cache.write_on_miss=false`, warm the artifact during deploy, and use a release-specific, deploy-owned cache directory that the runtime user can only read. In either setup, never place the artifact in upload or other shared-writable locations: pathname checks cannot make a directory writable by an attacker safe from replacement races.
 
 On POSIX systems, `tempnam()` creates the temporary artifact with mode `0600`, and the atomic rename preserves that mode. When deploy and runtime use different users, the application must explicitly grant the runtime user read access after warmup through its own group or ACL policy.
 
@@ -218,11 +225,13 @@ On POSIX systems, `tempnam()` creates the temporary artifact with mode `0600`, a
 composer require sirix/monolog
 ```
 
-Configure a real handler as described in the [`sirix/monolog` documentation](https://github.com/sirix777/sirix-monolog/blob/main/README.md); its default logger is a no-op. This package logs cache write failures at the `error` level with `operation`, `cache_file`, and filesystem-error context.
+Configure a real handler as described in the [`sirix/monolog` documentation](https://github.com/sirix777/sirix-monolog/blob/main/README.md); its default logger is a no-op. This package logs cache write failures at the `error` level with `operation`, `cache_file`, and filesystem-error context, and an artifact that fails to register and falls back to extraction at the `warning` level with `operation`, `cache_file`, and `exception`. Routes dropped by `duplicate_strategy=ignore` are logged at the `warning` level too.
 
 Recommended sequence: deploy the new release, run `routing-attributes:cache:warmup`, activate the release/artifact, then reload long-running workers. If a deployment must delete a cache file, do so only as the deploy user and immediately warm a replacement; avoid deleting an artifact still used by live workers.
 
 In RoadRunner/Swoole-style runtimes, reload workers after a newly warmed artifact is active.
+
+With `opcache.validate_timestamps=0`, PHP-FPM keeps serving its cached copy of an artifact that the CLI warmup rewrote at the same path: opcache is per SAPI, so the warmup's invalidation does not reach PHP-FPM. Warm into a new, release-specific path, or reload PHP-FPM (or invalidate the path inside it) after warmup.
 
 ## Upgrading from `0.1.x`
 
@@ -232,7 +241,7 @@ In RoadRunner/Swoole-style runtimes, reload workers after a newly warmed artifac
 - Compiled route cache is configured with `routing_attributes.cache.enabled` and `routing_attributes.cache.file`. Legacy cache keys such as `mode`, `backend`, `strict`, and `write_fail_strategy` are no longer supported.
 - Discovery class-map cache configuration was removed. Use compiled route cache plus explicit `classes` for production, and enable discovery mainly for development or cache warmup.
 - Optional CLI integrations are optional dependencies. Install `laminas/laminas-cli` and `symfony/console` when you want package commands registered automatically, and install `mezzio/mezzio-tooling` only for upstream route-list integration.
-- Cache writes are best-effort at runtime. During deployment, run `routing-attributes:cache:warmup` and treat a non-zero exit as a deploy failure before activating the release.
+- Cache writes are best-effort at runtime and can be disabled with `cache.write_on_miss=false`. During deployment, run `routing-attributes:cache:warmup` and treat a non-zero exit as a deploy failure before activating the release.
 
 ## Basic Usage
 

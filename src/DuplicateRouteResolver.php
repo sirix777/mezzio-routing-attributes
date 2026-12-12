@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Sirix\Mezzio\Routing\Attributes;
 
 use Mezzio\Router\Route;
+use Psr\Log\LoggerInterface;
 use Sirix\Mezzio\Routing\Attributes\Exception\DuplicateRouteDefinitionException;
+use Throwable;
 
 use function array_map;
 use function implode;
@@ -19,7 +21,7 @@ final readonly class DuplicateRouteResolver
     /**
      * @param self::STRATEGY_IGNORE|self::STRATEGY_THROW $strategy
      */
-    public function __construct(private string $strategy = self::STRATEGY_THROW) {}
+    public function __construct(private string $strategy = self::STRATEGY_THROW, private ?LoggerInterface $logger = null) {}
 
     /**
      * @param list<RouteDefinition> $routes
@@ -39,10 +41,13 @@ final readonly class DuplicateRouteResolver
                     throw DuplicateRouteDefinitionException::duplicateName($name);
                 }
 
+                $this->logIgnored('name', $route, $name, $names[$name]);
+
                 continue;
             }
 
-            if ($this->hasOverlappingRoute($route, $routesByPath[$route->path] ?? [])) {
+            $overlappingRoute = $this->findOverlappingRoute($route, $routesByPath[$route->path] ?? []);
+            if ($overlappingRoute instanceof RouteDefinition) {
                 if (self::STRATEGY_THROW === $this->strategy) {
                     throw DuplicateRouteDefinitionException::duplicatePathAndMethods(
                         $route->path,
@@ -50,10 +55,12 @@ final readonly class DuplicateRouteResolver
                     );
                 }
 
+                $this->logIgnored('path_and_methods', $route, $name, $overlappingRoute);
+
                 continue;
             }
 
-            $names[$name] = true;
+            $names[$name] = $route;
 
             $routesByPath[$route->path][] = $route;
             $filtered[]                   = $route;
@@ -78,15 +85,31 @@ final readonly class DuplicateRouteResolver
     /**
      * @param list<RouteDefinition> $existingRoutes
      */
-    private function hasOverlappingRoute(RouteDefinition $route, array $existingRoutes): bool
+    private function findOverlappingRoute(RouteDefinition $route, array $existingRoutes): ?RouteDefinition
     {
         foreach ($existingRoutes as $existingRoute) {
             if ($this->methodsOverlap($route->methods, $existingRoute->methods)) {
-                return true;
+                return $existingRoute;
             }
         }
 
-        return false;
+        return null;
+    }
+
+    private function logIgnored(string $reason, RouteDefinition $route, string $name, RouteDefinition $keptRoute): void
+    {
+        try {
+            $this->logger?->warning('Ignored duplicate attribute route.', [
+                'reason'       => $reason,
+                'path'         => $route->path,
+                'methods'      => $this->methodsToDebugString($route->methods),
+                'name'         => $name,
+                'handler'      => $route->handlerService . '::' . $route->handlerMethod,
+                'kept_handler' => $keptRoute->handlerService . '::' . $keptRoute->handlerMethod,
+            ]);
+        } catch (Throwable) {
+            // Logging is optional and must never interfere with route registration.
+        }
     }
 
     /**

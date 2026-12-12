@@ -10,19 +10,24 @@ use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheStorage;
 
 use function chmod;
+use function dirname;
+use function escapeshellarg;
 use function file_get_contents;
 use function file_put_contents;
 use function glob;
+use function implode;
 use function is_dir;
 use function is_file;
 use function is_link;
 use function mkdir;
 use function rmdir;
+use function shell_exec;
 use function str_repeat;
 use function symlink;
 use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
+use function var_export;
 
 final class RouteCacheStorageTest extends TestCase
 {
@@ -155,6 +160,67 @@ final class RouteCacheStorageTest extends TestCase
         $logger->expects(self::once())->method('error')->willThrowException(new RuntimeException('Logger failed.'));
 
         self::assertFalse((new RouteCacheStorage($logger))->save($baseFile . '/routes.php', '<?php return [];'));
+    }
+
+    public function testSavedArtifactIsVisibleWithoutOpcacheTimestampValidation(): void
+    {
+        $cacheFile = sys_get_temp_dir() . '/routing-attributes-opcache-' . uniqid('', true) . '.php';
+        $script    = sys_get_temp_dir() . '/routing-attributes-opcache-script-' . uniqid('', true) . '.php';
+        file_put_contents($script, '<?php
+            require ' . var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true) . ';
+            $file = ' . var_export($cacheFile, true) . ';
+            file_put_contents($file, "<?php return \'old\';");
+            include $file;
+            (new ' . RouteCacheStorage::class . '())->save($file, "<?php return \'new\';");
+            echo include $file;
+        ');
+
+        try {
+            $output = shell_exec(implode(' ', [
+                escapeshellarg(PHP_BINARY),
+                '-d opcache.enable_cli=1',
+                '-d opcache.validate_timestamps=0',
+                '-d opcache.file_update_protection=0',
+                escapeshellarg($script),
+            ]));
+
+            self::assertSame('new', $output);
+        } finally {
+            unlink($script);
+            if (is_file($cacheFile)) {
+                unlink($cacheFile);
+            }
+        }
+    }
+
+    public function testRestrictedOpcacheApiDoesNotFailSaveUnderThrowingErrorHandler(): void
+    {
+        $cacheFile = sys_get_temp_dir() . '/routing-attributes-opcache-restricted-' . uniqid('', true) . '.php';
+        $script    = sys_get_temp_dir() . '/routing-attributes-opcache-restricted-script-' . uniqid('', true) . '.php';
+        file_put_contents($script, '<?php
+            require ' . var_export(dirname(__DIR__, 2) . '/vendor/autoload.php', true) . ';
+            set_error_handler(static function (int $severity, string $message): never {
+                throw new ErrorException($message, 0, $severity);
+            });
+            var_export((new ' . RouteCacheStorage::class . '())->save(' . var_export($cacheFile, true) . ', "<?php return [];"));
+        ');
+
+        try {
+            $output = shell_exec(implode(' ', [
+                escapeshellarg(PHP_BINARY),
+                '-d opcache.enable_cli=1',
+                '-d opcache.restrict_api=/nonexistent',
+                escapeshellarg($script),
+                '2>&1',
+            ]));
+
+            self::assertSame('true', $output);
+        } finally {
+            unlink($script);
+            if (is_file($cacheFile)) {
+                unlink($cacheFile);
+            }
+        }
     }
 
     private function createPath(string $prefix): string
