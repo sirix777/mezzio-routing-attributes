@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Route defaults written under the same key by two different modifier classes on one route no longer silently keep the last value: route extraction (including `routing-attributes:cache:warmup`) now fails with `InvalidRouteDefinitionException`. The same modifier class may still override its own keys (method over class, later over earlier). Applications that relied on the previous last-wins behavior across different modifiers must give one of the options a distinct key.
+- A listed class without route attributes no longer fails route extraction because of its modifier attributes (for example, two different modifiers claiming one default key); such a class registers no routes, as before.
 
 ### Changed
 
