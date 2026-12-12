@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Sirix\Mezzio\Routing\Attributes\Config;
 
+use Composer\InstalledVersions;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 
 use function array_key_exists;
@@ -50,7 +51,8 @@ final readonly class RoutingAttributesConfig
         public string $discoveryStrategy,
         public array $discoveryPsr4Mappings,
         public bool $discoveryPsr4FallbackToToken,
-        public array $modifierPriorities = []
+        public array $modifierPriorities = [],
+        public bool $cacheWriteOnMiss = true
     ) {}
 
     public static function fromRootConfig(mixed $config): self
@@ -88,7 +90,8 @@ final readonly class RoutingAttributesConfig
             discoveryStrategy: $discovery['strategy'],
             discoveryPsr4Mappings: $discovery['psr4Mappings'],
             discoveryPsr4FallbackToToken: $discovery['psr4FallbackToToken'],
-            modifierPriorities: self::parseModifierPriorities($routingAttributesConfig)
+            modifierPriorities: self::parseModifierPriorities($routingAttributesConfig),
+            cacheWriteOnMiss: $cache['write_on_miss']
         );
     }
 
@@ -101,6 +104,14 @@ final readonly class RoutingAttributesConfig
      */
     public function cacheFingerprint(): string
     {
+        return $this->cacheFingerprintFor($this->installedPackageVersion());
+    }
+
+    /**
+     * @internal exposed so tests can pin the package version; use cacheFingerprint()
+     */
+    public function cacheFingerprintFor(?string $packageVersion): string
+    {
         $routeProducingConfig = [
             'classes'                          => $this->classes,
             'duplicate_strategy'               => $this->duplicateStrategy,
@@ -111,9 +122,11 @@ final readonly class RoutingAttributesConfig
             'discovery_psr4_mappings'          => $this->discoveryPsr4Mappings,
             'discovery_psr4_fallback_to_token' => $this->discoveryPsr4FallbackToToken,
             'cache_release'                    => $this->cacheRelease,
+            // Generated artifacts call internal APIs, so any package update must invalidate them.
+            'package_version'                  => $packageVersion,
         ];
 
-        // Omitted when unset so artifacts warmed before this option existed stay valid.
+        // Omitted when unset to keep the fingerprint shape stable for applications without priorities.
         if ([] !== $this->modifierPriorities) {
             $routeProducingConfig['modifier_priorities'] = $this->modifierPriorities;
         }
@@ -164,5 +177,15 @@ final readonly class RoutingAttributesConfig
         if (array_key_exists('lazy_service_resolution', $routingAttributesConfig)) {
             throw InvalidConfigurationException::removedOption('routing_attributes.lazy_service_resolution');
         }
+    }
+
+    private function installedPackageVersion(): ?string
+    {
+        $package = 'sirix/mezzio-routing-attributes';
+        if (! InstalledVersions::isInstalled($package)) {
+            return null;
+        }
+
+        return InstalledVersions::getReference($package) ?? InstalledVersions::getPrettyVersion($package);
     }
 }

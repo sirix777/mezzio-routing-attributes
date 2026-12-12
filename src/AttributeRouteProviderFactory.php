@@ -28,7 +28,8 @@ final class AttributeRouteProviderFactory
             $container->get(DuplicateRouteResolver::class),
             $container->get(MiddlewarePipelineFactory::class),
             $container->get(RouteRegistrarCacheInterface::class),
-            $container->get(DiscoveredClassesResolverInterface::class)
+            $container->get(DiscoveredClassesResolverInterface::class),
+            writeOnMiss: $config->cacheWriteOnMiss
         );
     }
 }

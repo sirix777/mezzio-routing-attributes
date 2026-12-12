@@ -19,7 +19,8 @@ final readonly class CacheConfigParser
      * @return array{
      *     enabled: bool,
      *     file: ?string,
-     *     release: ?string
+     *     release: ?string,
+     *     write_on_miss: bool
      * }
      */
     public function parse(array $routingAttributesConfig): array
@@ -36,6 +37,7 @@ final readonly class CacheConfigParser
 
         $cacheFile    = null;
         $cacheRelease = null;
+        $writeOnMiss  = true;
         if ($cacheEnabled) {
             if (array_key_exists('mode', $cacheConfig)) {
                 throw InvalidConfigurationException::removedCacheOption('mode');
@@ -66,12 +68,18 @@ final readonly class CacheConfigParser
             }
 
             $cacheRelease = $configuredCacheRelease;
+
+            $writeOnMiss = $cacheConfig['write_on_miss'] ?? true;
+            if (! is_bool($writeOnMiss)) {
+                throw InvalidConfigurationException::invalidCacheWriteOnMiss($writeOnMiss);
+            }
         }
 
         return [
-            'enabled' => $cacheEnabled,
-            'file'    => $cacheFile,
-            'release' => $cacheRelease,
+            'enabled'       => $cacheEnabled,
+            'file'          => $cacheFile,
+            'release'       => $cacheRelease,
+            'write_on_miss' => $writeOnMiss,
         ];
     }
 }

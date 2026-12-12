@@ -7,12 +7,14 @@ namespace Sirix\Mezzio\Routing\Attributes\Cache;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 use Throwable;
 
+use function array_keys;
 use function hash_equals;
 use function is_array;
 use function is_callable;
 use function is_link;
 use function is_string;
 use function lstat;
+use function str_starts_with;
 
 final class RouteCacheLoader
 {
@@ -70,6 +72,18 @@ final class RouteCacheLoader
         ];
 
         return $artifact;
+    }
+
+    /**
+     * Drops remembered artifacts of the file, so the next load() reads a rewritten artifact.
+     */
+    public function forget(string $cacheFile): void
+    {
+        foreach (array_keys($this->loadedArtifacts) as $cacheKey) {
+            if (str_starts_with($cacheKey, $cacheFile . "\0")) {
+                unset($this->loadedArtifacts[$cacheKey]);
+            }
+        }
     }
 
     private function isSafeArtifact(string $cacheFile): bool

@@ -154,6 +154,14 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    public static function invalidCacheWriteOnMiss(mixed $writeOnMiss): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.cache.write_on_miss" must be a boolean; received %s.',
+            get_debug_type($writeOnMiss)
+        ));
+    }
+
     public static function invalidCacheRelease(mixed $release): self
     {
         return new self(sprintf(

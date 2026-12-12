@@ -27,7 +27,8 @@ final readonly class AttributeRouteProvider
         private MiddlewarePipelineFactory $middlewarePipelineFactory,
         private RouteRegistrarCacheInterface $routeRegistrarCache,
         DiscoveredClassesResolverInterface $discoveredClassesResolver = new NullDiscoveredClassesResolver(),
-        private RouteRegistrar $routeRegistrar = new RouteRegistrar()
+        private RouteRegistrar $routeRegistrar = new RouteRegistrar(),
+        private bool $writeOnMiss = true
     ) {
         $this->routeDefinitionResolver = new RouteDefinitionResolver(
             $extractor,
@@ -43,7 +44,9 @@ final readonly class AttributeRouteProvider
         }
 
         $routes = $this->resolveRoutes();
-        $this->routeRegistrarCache->save($routes);
+        if ($this->writeOnMiss) {
+            $this->routeRegistrarCache->save($routes);
+        }
 
         $this->routeRegistrar->register($collector, $routes, $this->middlewarePipelineFactory);
     }
