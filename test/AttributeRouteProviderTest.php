@@ -412,7 +412,7 @@ final class AttributeRouteProviderTest extends TestCase
             $container,
             $extractor,
             [TestRequestHandler::class],
-            AttributeRouteProvider::DUPLICATE_STRATEGY_IGNORE
+            DuplicateRouteResolver::STRATEGY_IGNORE
         );
         $provider->registerRoutes($collector);
     }
@@ -723,7 +723,7 @@ final class AttributeRouteProviderTest extends TestCase
             $container,
             $extractor,
             [TestMiddleware::class],
-            AttributeRouteProvider::DUPLICATE_STRATEGY_THROW,
+            DuplicateRouteResolver::STRATEGY_THROW,
             $compiledCache
         );
         $provider->registerRoutes($collector);
@@ -885,7 +885,7 @@ final class AttributeRouteProviderTest extends TestCase
             ]),
             $extractor,
             [TestMiddleware::class],
-            AttributeRouteProvider::DUPLICATE_STRATEGY_THROW,
+            DuplicateRouteResolver::STRATEGY_THROW,
             $this->createCompiledCache($cacheFile)
         );
         $collector = new RecordingRouteCollector();
@@ -951,7 +951,7 @@ final class AttributeRouteProviderTest extends TestCase
         ContainerInterface $container,
         AttributeRouteExtractorInterface $extractor,
         array $classes,
-        string $duplicateStrategy = AttributeRouteProvider::DUPLICATE_STRATEGY_THROW,
+        string $duplicateStrategy = DuplicateRouteResolver::STRATEGY_THROW,
         ?CompiledRouteRegistrarCache $routeRegistrarCache = null
     ): AttributeRouteProvider {
         return new AttributeRouteProvider(
