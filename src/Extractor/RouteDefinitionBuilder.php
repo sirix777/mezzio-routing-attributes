@@ -14,6 +14,8 @@ use Sirix\Mezzio\Routing\Contracts\AggregatingRouteAttributeModifierInterface;
 use Sirix\Mezzio\Routing\Contracts\MiddlewareSpecification;
 use Sirix\Mezzio\Routing\Contracts\RouteAttributeModifierInterface;
 
+use function array_diff_key;
+use function array_intersect_key;
 use function is_string;
 use function trim;
 
@@ -115,17 +117,19 @@ final readonly class RouteDefinitionBuilder
     ): array {
         $routes     = [];
         $attributes = $preloadedAttributes ?? $this->attributeReader->forReflection($reflection);
-        if ($reflection instanceof ReflectionMethod && [] !== $attributes) {
+        // A target without route attributes registers nothing, so its modifiers must not fail extraction.
+        if ([] === $attributes) {
+            return [];
+        }
+
+        if ($reflection instanceof ReflectionMethod) {
             $this->methodSignatureValidator->validate($reflection, $className);
         }
 
-        $classMiddleware = [];
-        if ([] !== $attributes) {
-            $classMiddleware = $this->routeDataNormalizer->normalizeMiddlewareServices(
-                $className,
-                $this->routeDataNormalizer->collectClassMiddleware($classRoutes)
-            );
-        }
+        $classMiddleware = $this->routeDataNormalizer->normalizeMiddlewareServices(
+            $className,
+            $this->routeDataNormalizer->collectClassMiddleware($classRoutes)
+        );
 
         if ($reflection instanceof ReflectionMethod) {
             $classModifiers = $this->normalizeClassModifiers(
@@ -182,10 +186,12 @@ final readonly class RouteDefinitionBuilder
         $middleware               = [];
         $defaults                 = [];
         $uniqueMiddlewareServices = [];
+        $owners                   = [];
         if ($initialCollection instanceof ModifierCollection) {
             $middleware               = $initialCollection->middlewareServices;
             $defaults                 = $initialCollection->defaults;
             $uniqueMiddlewareServices = $initialCollection->uniqueMiddlewareServices;
+            $owners                   = $initialCollection->defaultOwners;
         }
 
         foreach ($reflection->getAttributes(RouteAttributeModifierInterface::class, ReflectionAttribute::IS_INSTANCEOF) as $attribute) {
@@ -196,12 +202,34 @@ final readonly class RouteDefinitionBuilder
             }
 
             if (! $instance instanceof AggregatingRouteAttributeModifierInterface) {
-                $defaults = [...$defaults, ...$instance->getDefaults()];
+                $modifierDefaults = $instance->getDefaults();
+                foreach ($modifierDefaults as $key => $value) {
+                    $owner = $owners[$key] ?? null;
+                    if (null !== $owner && $owner !== $instance::class) {
+                        throw InvalidRouteDefinitionException::conflictingModifierDefault(
+                            $className,
+                            (string) $key,
+                            $owner,
+                            $instance::class
+                        );
+                    }
+
+                    $owners[$key] = $instance::class;
+                }
+
+                $defaults = [...$defaults, ...$modifierDefaults];
 
                 continue;
             }
 
-            $defaults = $instance->mergeDefaults($defaults);
+            // An aggregating modifier owns only the keys it adds; keys it removes lose their owner.
+            $mergedDefaults = $instance->mergeDefaults($defaults);
+            foreach (array_diff_key($mergedDefaults, $defaults) as $key => $value) {
+                $owners[$key] ??= $instance::class;
+            }
+
+            $owners   = array_intersect_key($owners, $mergedDefaults);
+            $defaults = $mergedDefaults;
             foreach ($instance->getUniqueMiddleware() as $key => $service) {
                 $key     = $this->normalizeUniqueMiddlewareKey($className, $key);
                 $service = $this->normalizeUniqueMiddlewareService($className, $service);
@@ -221,7 +249,8 @@ final readonly class RouteDefinitionBuilder
         return new ModifierCollection(
             $this->routeDataNormalizer->normalizeMiddlewareServices($className, $middleware),
             $defaults,
-            $uniqueMiddlewareServices
+            $uniqueMiddlewareServices,
+            $owners
         );
     }
 

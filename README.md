@@ -409,7 +409,7 @@ For a method route, incoming middleware runs in this order:
 4. Middleware from method modifier attributes.
 5. The handler method.
 
-Order within each middleware array is preserved. Method defaults override class defaults with the same key; later modifiers at the same level override earlier defaults. Duplicate middleware entries remain separate pipeline entries.
+Order within each middleware array is preserved. A modifier class may override its own defaults: a method-level modifier overrides the same modifier class on the class, and a later repeated modifier overrides an earlier one on the same target. Two different modifier classes that write the same default key on one route fail route extraction with `InvalidRouteDefinitionException`. Duplicate middleware entries remain separate pipeline entries.
 
 Inherited attributed methods remain routable on a concrete subclass and use that subclass's service ID. An override replaces the inherited method, so repeat its route/modifier attributes if it should remain routable. Class-level route and modifier attributes are read from the selected class, not inherited from its parent; inherited method modifiers are still read from the inherited method.
 
@@ -504,7 +504,9 @@ final class ExportHandler
 Notes:
 
 - class-level and method-level modifiers are merged for method routes;
-- method-level defaults override class-level defaults on the same key;
+- a modifier class may override its own keys (method-level over class-level, later over earlier on one target);
+- two different modifier classes writing the same key on one route fail route extraction with `InvalidRouteDefinitionException`; aggregating modifiers may transform accumulated defaults in `mergeDefaults()`, but a key they add cannot be overwritten by a different plain modifier;
+- prefix package-owned option keys with a package namespace (for example, `acme.tenant.header`); keep bare names only for router placeholder defaults such as `format` above;
 - middleware from modifiers is appended after middleware declared in `Route`/`Get` attributes.
 - defaults are passed unchanged to Mezzio `Route::setOptions()`; consult your adapter for the meaning.
 - the route option key `sirix_routing_attributes.middleware_display` is package-owned: it holds generated middleware display metadata for route-list commands and is always overwritten by the package, so modifier defaults cannot override it. This key is not a supported customization API.

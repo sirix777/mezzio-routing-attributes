@@ -92,7 +92,7 @@ final readonly class MethodSignatureValidator
 
         if ($type instanceof ReflectionIntersectionType) {
             foreach ($type->getTypes() as $part) {
-                if (! $part instanceof ReflectionNamedType || ! $this->supportsParameterNamedType($part, $expectedType)) {
+                if (! $this->supportsParameterNamedType($part, $expectedType)) {
                     return false;
                 }
             }
@@ -130,10 +130,6 @@ final readonly class MethodSignatureValidator
         if ($type instanceof ReflectionIntersectionType) {
             $hasResponseConstraint = false;
             foreach ($type->getTypes() as $part) {
-                if (! $part instanceof ReflectionNamedType) {
-                    return false;
-                }
-
                 if ($part->isBuiltin()) {
                     return false;
                 }
