@@ -19,7 +19,6 @@ use function ksort;
 use function ltrim;
 use function serialize;
 
-/** @internal */
 /**
  * @internal
  */

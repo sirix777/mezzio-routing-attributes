@@ -17,6 +17,8 @@ use function array_values;
 final readonly class RouteDefinitionResolver
 {
     /**
+     * @internal get the service from the container
+     *
      * @param list<string> $classes
      */
     public function __construct(

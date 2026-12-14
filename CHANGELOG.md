@@ -20,17 +20,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `discovery.psr4.mappings` is read as `namespace => path`, as in Composer `autoload.psr-4` (the previous orientation was reversed); a trailing `\` on the namespace and a trailing `/` on the path are accepted. Files under `discovery.paths` that no mapping covers are skipped instead of falling back to token scanning. Write `discovery.paths` and mapping paths in the same form (`./src` and `src` never match); relative paths are relative to the working directory. An invalid mapping entry throws `InvalidConfigurationException`, including a key that is not a valid namespace (a 1.x `path => namespace` entry; swap key and value). Swap every 1.x mapping: a 1.x key that is also a valid namespace (such as `src`) is not detected and discovers nothing and two namespaces mapped to the same path.
+- `discovery.psr4.mappings` is read as `namespace => path`, as in Composer `autoload.psr-4` (the previous orientation was reversed); a trailing `\` on the namespace and a trailing `/` on the path are accepted. Files under `discovery.paths` that no mapping covers are skipped instead of falling back to token scanning. Write `discovery.paths` and mapping paths in the same form (`./src` and `src` never match); relative paths are relative to the working directory. With `strategy=psr4`, an invalid mapping entry throws `InvalidConfigurationException`: a key that is not a valid namespace, two namespaces mapped to the same path, or a mapping path that is neither inside nor around any `discovery.paths` entry (this catches a 1.x `path => namespace` entry such as `'src' => 'App'`, and `./src` written against `src`). Swap key and value in every 1.x mapping.
 - `ServiceMiddlewareResolver` is no longer a container service.
 - Discovery keeps non-abstract PSR-15 classes only.
 - `routing-attributes:routes:list` loads `config/routes.php` relative to the working directory when no mezzio-tooling config loader exists (documented).
 - Dependency floors: `mezzio/mezzio-router` `^4.1`, `psr/http-message` `^2.0`, `psr/container` `^2.0`, `sirix/mezzio-routing-contracts` `^1.3`; dev `sirix/mezzio-radixrouter` `^4.1`. The PHP window is unchanged.
 - All classes outside the public API are marked `@internal`; the README "Stability and Public API" lists the 2.x public API.
-- The compiled cache fingerprint includes the package version, so artifacts from 1.x are a cache miss: run `routing-attributes:cache:warmup` after upgrading.
+- With `strategy=psr4`, a file is kept only when it declares the class its path maps to, so discovery no longer includes non-class files such as `bootstrap.php` or `functions.php` under a mapping.
+- A route modifier attribute on a method other than the route class handler method (`handle()`, or `process()` for middleware) (inherited and trait methods included) fails extraction with `InvalidRouteDefinitionException` instead of being ignored. This includes `process()` of a class that implements both PSR-15 interfaces, where `handle()` serves the route.
+- Upgrading from 1.x invalidates compiled cache artifacts once, because the fingerprint includes the package version: run `routing-attributes:cache:warmup` after upgrading.
 
 ### Added
 
-- Public route table: `RouteDefinitionResolver` is registered in the container and `resolve()` returns the extracted `list<RouteDefinition>` (configured plus discovered classes, after the duplicate strategy) without touching the compiled cache. `RouteDefinition` is public API.
+- Public route table: `RouteDefinitionResolver` is registered in the container and `resolve()` returns the extracted `list<RouteDefinition>` (configured plus discovered classes, after the duplicate strategy) without touching the compiled cache. `RouteDefinition` is public API through its readonly properties; the constructors of both classes are internal.
 
 ### Fixed
 
