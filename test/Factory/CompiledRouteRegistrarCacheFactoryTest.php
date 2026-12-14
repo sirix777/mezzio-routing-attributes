@@ -75,7 +75,6 @@ final class CompiledRouteRegistrarCacheFactoryTest extends TestCase
         $config = new RoutingAttributesConfig(
             classes: [],
             duplicateStrategy: 'ignore',
-            handlersMode: 'callable',
             overrideMezzioRoutesListCommand: false,
             classicRoutesMiddlewareDisplay: 'resolved',
             cacheEnabled: false,
@@ -85,7 +84,6 @@ final class CompiledRouteRegistrarCacheFactoryTest extends TestCase
             discoveryPaths: [],
             discoveryStrategy: 'token',
             discoveryPsr4Mappings: [],
-            discoveryPsr4FallbackToToken: true,
         );
         $container = new LoggerResolutionSpyContainer([
             RoutingAttributesConfig::class => $config,

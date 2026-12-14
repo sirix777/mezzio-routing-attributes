@@ -141,26 +141,6 @@ final class AttributeRouteProviderFactoryTest extends TestCase
         (new AttributeRouteProviderFactory())($container);
     }
 
-    public function testThrowsWhenRemovedLazyServiceResolutionOptionIsUsed(): void
-    {
-        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
-        $container = new InMemoryContainer([
-            'config'                                => [
-                'routing_attributes' => [
-                    'classes'                 => [
-                        'Foo\Bar\Baz',
-                    ],
-                    'lazy_service_resolution' => true,
-                ],
-            ],
-            AttributeRouteExtractorInterface::class => $extractor,
-        ]);
-
-        $this->expectException(InvalidConfigurationException::class);
-
-        (new AttributeRouteProviderFactory())($container);
-    }
-
     public function testFactoryPassesWriteOnMiss(): void
     {
         $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
@@ -207,54 +187,6 @@ final class AttributeRouteProviderFactoryTest extends TestCase
         $provider = (new AttributeRouteProviderFactory())($container);
 
         self::assertInstanceOf(AttributeRouteProvider::class, $provider);
-    }
-
-    public function testThrowsWhenRemovedCacheBackendOptionUsed(): void
-    {
-        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
-        $container = new InMemoryContainer([
-            'config'                                => [
-                'routing_attributes' => [
-                    'classes' => [
-                        'Foo\Bar\Baz',
-                    ],
-                    'cache'   => [
-                        'enabled' => true,
-                        'file'    => '/tmp/mezzio-routing-attributes-serialized.cache',
-                        'backend' => 'serialize',
-                    ],
-                ],
-            ],
-            AttributeRouteExtractorInterface::class => $extractor,
-        ]);
-
-        $this->expectException(InvalidConfigurationException::class);
-
-        (new AttributeRouteProviderFactory())($container);
-    }
-
-    public function testThrowsWhenRemovedCacheModeOptionUsed(): void
-    {
-        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
-        $container = new InMemoryContainer([
-            'config'                                => [
-                'routing_attributes' => [
-                    'classes' => [
-                        'Foo\Bar\Baz',
-                    ],
-                    'cache'   => [
-                        'enabled' => true,
-                        'mode'    => 'compiled',
-                        'file'    => '/tmp/mezzio-routing-attributes-compiled.php',
-                    ],
-                ],
-            ],
-            AttributeRouteExtractorInterface::class => $extractor,
-        ]);
-
-        $this->expectException(InvalidConfigurationException::class);
-
-        (new AttributeRouteProviderFactory())($container);
     }
 
     public function testThrowsForInvalidCacheType(): void
@@ -311,102 +243,6 @@ final class AttributeRouteProviderFactoryTest extends TestCase
                     ],
                     'cache'   => [
                         'enabled' => true,
-                    ],
-                ],
-            ],
-            AttributeRouteExtractorInterface::class => $extractor,
-        ]);
-
-        $this->expectException(InvalidConfigurationException::class);
-
-        (new AttributeRouteProviderFactory())($container);
-    }
-
-    public function testThrowsWhenRemovedCacheStrictOptionIsUsed(): void
-    {
-        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
-        $container = new InMemoryContainer([
-            'config'                                => [
-                'routing_attributes' => [
-                    'classes' => [
-                        'Foo\Bar\Baz',
-                    ],
-                    'cache'   => [
-                        'enabled' => true,
-                        'file'    => '/tmp/mezzio-routing-attributes.php',
-                        'strict'  => true,
-                    ],
-                ],
-            ],
-            AttributeRouteExtractorInterface::class => $extractor,
-        ]);
-
-        $this->expectException(InvalidConfigurationException::class);
-
-        (new AttributeRouteProviderFactory())($container);
-    }
-
-    public function testThrowsWhenRemovedCacheWriteFailStrategyOptionIsUsed(): void
-    {
-        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
-        $container = new InMemoryContainer([
-            'config'                                => [
-                'routing_attributes' => [
-                    'classes' => [
-                        'Foo\Bar\Baz',
-                    ],
-                    'cache'   => [
-                        'enabled'             => true,
-                        'file'                => '/tmp/mezzio-routing-attributes.php',
-                        'write_fail_strategy' => 'throw',
-                    ],
-                ],
-            ],
-            AttributeRouteExtractorInterface::class => $extractor,
-        ]);
-
-        $this->expectException(InvalidConfigurationException::class);
-
-        (new AttributeRouteProviderFactory())($container);
-    }
-
-    public function testThrowsWhenRemovedCacheBackendOptionUsesInvalidValue(): void
-    {
-        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
-        $container = new InMemoryContainer([
-            'config'                                => [
-                'routing_attributes' => [
-                    'classes' => [
-                        'Foo\Bar\Baz',
-                    ],
-                    'cache'   => [
-                        'enabled' => true,
-                        'file'    => '/tmp/mezzio-routing-attributes.php',
-                        'backend' => 'invalid',
-                    ],
-                ],
-            ],
-            AttributeRouteExtractorInterface::class => $extractor,
-        ]);
-
-        $this->expectException(InvalidConfigurationException::class);
-
-        (new AttributeRouteProviderFactory())($container);
-    }
-
-    public function testThrowsWhenRemovedCacheModeOptionUsesInvalidValue(): void
-    {
-        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
-        $container = new InMemoryContainer([
-            'config'                                => [
-                'routing_attributes' => [
-                    'classes' => [
-                        'Foo\Bar\Baz',
-                    ],
-                    'cache'   => [
-                        'enabled' => true,
-                        'mode'    => 'runtime',
-                        'file'    => '/tmp/mezzio-routing-attributes.php',
                     ],
                 ],
             ],
@@ -568,54 +404,6 @@ final class AttributeRouteProviderFactoryTest extends TestCase
                     'discovery' => [
                         'enabled' => true,
                         'paths'   => [''],
-                    ],
-                ],
-            ],
-            AttributeRouteExtractorInterface::class => $extractor,
-        ]);
-
-        $this->expectException(InvalidConfigurationException::class);
-
-        (new AttributeRouteProviderFactory())($container);
-    }
-
-    public function testThrowsWhenRemovedDiscoveryClassMapCacheOptionUsedWithValidate(): void
-    {
-        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
-        $container = new InMemoryContainer([
-            'config'                                => [
-                'routing_attributes' => [
-                    'classes'   => [],
-                    'discovery' => [
-                        'enabled'         => true,
-                        'paths'           => [$this->discoveryPath],
-                        'class_map_cache' => [
-                            'validate' => 'yes',
-                        ],
-                    ],
-                ],
-            ],
-            AttributeRouteExtractorInterface::class => $extractor,
-        ]);
-
-        $this->expectException(InvalidConfigurationException::class);
-
-        (new AttributeRouteProviderFactory())($container);
-    }
-
-    public function testThrowsWhenRemovedDiscoveryClassMapCacheOptionUsedWithWriteFailStrategy(): void
-    {
-        $extractor = $this->createStub(AttributeRouteExtractorInterface::class);
-        $container = new InMemoryContainer([
-            'config'                                => [
-                'routing_attributes' => [
-                    'classes'   => [],
-                    'discovery' => [
-                        'enabled'         => true,
-                        'paths'           => [$this->discoveryPath],
-                        'class_map_cache' => [
-                            'write_fail_strategy' => 'invalid',
-                        ],
                     ],
                 ],
             ],

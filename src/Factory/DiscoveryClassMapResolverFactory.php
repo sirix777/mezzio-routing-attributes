@@ -26,7 +26,7 @@ final class DiscoveryClassMapResolverFactory
 
         return new DiscoveryClassMapResolver(
             $config->discoveryStrategy,
-            $config->discoveryPsr4FallbackToToken,
+            false,
             new DiscoveryFileInventory($config->discoveryPaths),
             new PhpClassNameParser(),
             new Psr4ClassNameResolver($config->discoveryPsr4Mappings),

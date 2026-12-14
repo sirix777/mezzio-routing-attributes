@@ -57,19 +57,11 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
-    public static function invalidHandlersType(mixed $handlers): self
+    public static function removedIn2(string $option): self
     {
         return new self(sprintf(
-            'Configuration key "routing_attributes.handlers" must be an array; received %s.',
-            get_debug_type($handlers)
-        ));
-    }
-
-    public static function invalidHandlersMode(mixed $mode): self
-    {
-        return new self(sprintf(
-            'Configuration key "routing_attributes.handlers.mode" must be one of "psr15" or "callable"; received %s.',
-            get_debug_type($mode)
+            'Configuration key "%s" was removed in 2.0; see the README section "Upgrading to 2.0".',
+            $option
         ));
     }
 
@@ -170,22 +162,6 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
-    public static function removedCacheOption(string $option): self
-    {
-        return new self(sprintf(
-            'Configuration key "routing_attributes.cache.%s" is no longer supported. Use compiled cache defaults.',
-            $option
-        ));
-    }
-
-    public static function removedOption(string $option): self
-    {
-        return new self(sprintf(
-            'Configuration key "%s" is no longer supported in performance-first mode.',
-            $option
-        ));
-    }
-
     public static function invalidDiscoveryType(mixed $discovery): self
     {
         return new self(sprintf(
@@ -223,14 +199,6 @@ class InvalidConfigurationException extends InvalidArgumentException
         return new self(sprintf(
             'Configuration key "routing_attributes.discovery.psr4" must be an array; received %s.',
             get_debug_type($psr4)
-        ));
-    }
-
-    public static function invalidDiscoveryPsr4FallbackToToken(mixed $fallbackToToken): self
-    {
-        return new self(sprintf(
-            'Configuration key "routing_attributes.discovery.psr4.fallback_to_token" must be a boolean; received %s.',
-            get_debug_type($fallbackToToken)
         ));
     }
 

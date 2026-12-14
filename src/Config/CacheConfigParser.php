@@ -6,7 +6,6 @@ namespace Sirix\Mezzio\Routing\Attributes\Config;
 
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 
-use function array_key_exists;
 use function is_array;
 use function is_bool;
 use function is_string;
@@ -39,22 +38,6 @@ final readonly class CacheConfigParser
         $cacheRelease = null;
         $writeOnMiss  = true;
         if ($cacheEnabled) {
-            if (array_key_exists('mode', $cacheConfig)) {
-                throw InvalidConfigurationException::removedCacheOption('mode');
-            }
-
-            if (array_key_exists('backend', $cacheConfig)) {
-                throw InvalidConfigurationException::removedCacheOption('backend');
-            }
-
-            if (array_key_exists('strict', $cacheConfig)) {
-                throw InvalidConfigurationException::removedCacheOption('strict');
-            }
-
-            if (array_key_exists('write_fail_strategy', $cacheConfig)) {
-                throw InvalidConfigurationException::removedCacheOption('write_fail_strategy');
-            }
-
             $configuredCacheFile = $cacheConfig['file'] ?? null;
             if (! is_string($configuredCacheFile) || '' === $configuredCacheFile) {
                 throw InvalidConfigurationException::invalidCacheFile($configuredCacheFile);

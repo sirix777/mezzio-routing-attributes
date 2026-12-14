@@ -35,7 +35,7 @@ final class RouteListServicesTest extends TestCase
         self::assertSame('sirix_routing_attributes.middleware_display', RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY);
         self::assertSame(
             RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY,
-            RouteMiddlewareDisplayResolver::ROUTE_OPTION_MIDDLEWARE_DISPLAY
+            RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY
         );
     }
 
@@ -286,7 +286,7 @@ final class RouteListServicesTest extends TestCase
         $middleware = $factory->createFromSignature('handler.service', 'process', ['mw.first']);
         $route      = new Route('/lazy', $middleware, ['GET'], 'lazy.route');
         $route->setOptions([
-            RouteMiddlewareDisplayResolver::ROUTE_OPTION_MIDDLEWARE_DISPLAY => 'mw.first -> handler.service::process',
+            RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY => 'mw.first -> handler.service::process',
         ]);
 
         $rows = (new RouteListFormatter(new RouteMiddlewareDisplayResolver()))->formatRows([$route]);
@@ -301,7 +301,7 @@ final class RouteListServicesTest extends TestCase
         ;
         $route = new Route('/lazy-single', $middleware, ['GET'], 'lazy.single');
         $route->setOptions([
-            RouteMiddlewareDisplayResolver::ROUTE_OPTION_MIDDLEWARE_DISPLAY => 'handler.single::process',
+            RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY => 'handler.single::process',
         ]);
 
         $filtered = (new RouteListFilter(new RouteMiddlewareDisplayResolver()))->filter([$route], false, false, 'handler.single', false);
@@ -315,7 +315,7 @@ final class RouteListServicesTest extends TestCase
         $middleware = $this->createMiddleware();
         $route      = new Route('/one', $middleware, ['GET'], 'route.one');
         $route->setOptions([
-            RouteMiddlewareDisplayResolver::ROUTE_OPTION_MIDDLEWARE_DISPLAY => 'handler.one::process',
+            RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY => 'handler.one::process',
         ]);
 
         $tester = new CommandTester($this->createListRoutesCommand([$route]));
@@ -340,7 +340,7 @@ final class RouteListServicesTest extends TestCase
         $middleware = $this->createMiddleware();
         $route      = new Route('/api/orders', $middleware, null, 'api.orders');
         $route->setOptions([
-            RouteMiddlewareDisplayResolver::ROUTE_OPTION_MIDDLEWARE_DISPLAY => 'App\OrdersHandler::handle',
+            RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY => 'App\OrdersHandler::handle',
         ]);
         $tester = new CommandTester($this->createListRoutesCommand([
             new Route('/api/other', $middleware, null, 'other'),

@@ -22,8 +22,7 @@ final readonly class DiscoveryConfigParser
      *     enabled: bool,
      *     paths: list<non-empty-string>,
      *     strategy: 'psr4'|'token',
-     *     psr4Mappings: array<non-empty-string, non-empty-string>,
-     *     psr4FallbackToToken: bool
+     *     psr4Mappings: array<non-empty-string, non-empty-string>
      * }
      */
     public function parse(array $routingAttributesConfig): array
@@ -38,10 +37,14 @@ final readonly class DiscoveryConfigParser
             throw InvalidConfigurationException::invalidDiscoveryEnabled($discoveryEnabled);
         }
 
+        // Checked even when discovery is disabled so a stale key never goes unnoticed.
+        if (is_array($discoveryConfig['psr4'] ?? null) && array_key_exists('fallback_to_token', $discoveryConfig['psr4'])) {
+            throw InvalidConfigurationException::removedIn2('routing_attributes.discovery.psr4.fallback_to_token');
+        }
+
         $normalizedDiscoveryPaths        = [];
         $discoveryStrategy               = RoutingAttributesConfig::DISCOVERY_STRATEGY_TOKEN;
         $normalizedDiscoveryPsr4Mappings = [];
-        $discoveryPsr4FallbackToToken    = true;
 
         if ($discoveryEnabled) {
             $discoveryPaths = $discoveryConfig['paths'] ?? [];
@@ -71,11 +74,6 @@ final readonly class DiscoveryConfigParser
                 throw InvalidConfigurationException::invalidDiscoveryPsr4Type($psr4Config);
             }
 
-            $discoveryPsr4FallbackToToken = $psr4Config['fallback_to_token'] ?? true;
-            if (! is_bool($discoveryPsr4FallbackToToken)) {
-                throw InvalidConfigurationException::invalidDiscoveryPsr4FallbackToToken($discoveryPsr4FallbackToToken);
-            }
-
             $mappings = $psr4Config['mappings'] ?? [];
             if (! is_array($mappings)) {
                 throw InvalidConfigurationException::invalidDiscoveryPsr4MappingsType($mappings);
@@ -98,16 +96,11 @@ final readonly class DiscoveryConfigParser
             }
         }
 
-        if (array_key_exists('class_map_cache', $discoveryConfig)) {
-            throw InvalidConfigurationException::removedOption('routing_attributes.discovery.class_map_cache');
-        }
-
         return [
             'enabled'             => $discoveryEnabled,
             'paths'               => $normalizedDiscoveryPaths,
             'strategy'            => $discoveryStrategy,
             'psr4Mappings'        => $normalizedDiscoveryPsr4Mappings,
-            'psr4FallbackToToken' => $discoveryPsr4FallbackToToken,
         ];
     }
 }

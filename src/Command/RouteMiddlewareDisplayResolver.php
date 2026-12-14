@@ -18,9 +18,6 @@ final readonly class RouteMiddlewareDisplayResolver
     public const string CLASSIC_ROUTES_MIDDLEWARE_DISPLAY_UPSTREAM = 'upstream';
     public const string CLASSIC_ROUTES_MIDDLEWARE_DISPLAY_RESOLVED = 'resolved';
 
-    /** @deprecated Use RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY instead. */
-    public const string ROUTE_OPTION_MIDDLEWARE_DISPLAY = RouteMiddlewareDisplay::ROUTE_OPTION_MIDDLEWARE_DISPLAY;
-
     /**
      * @param self::CLASSIC_ROUTES_MIDDLEWARE_DISPLAY_RESOLVED|self::CLASSIC_ROUTES_MIDDLEWARE_DISPLAY_UPSTREAM $classicRoutesMiddlewareDisplay
      */
