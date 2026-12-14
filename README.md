@@ -67,7 +67,7 @@ The stable public API for `2.x` is:
   - `cache.file`
   - `cache.release`
   - `cache.write_on_miss`
-- Route table (see [Route table](#route-table)):
+- Route table (see [Route Table](#route-table)):
   - `Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver::resolve()`
   - `Sirix\Mezzio\Routing\Attributes\RouteDefinition` (its public readonly properties)
 - Exception types under `Sirix\Mezzio\Routing\Attributes\Exception\`, as types to catch (their named constructors are internal)
@@ -166,10 +166,10 @@ JSON output is an array of objects with string fields `name`, `path`, `methods`,
 - If `discovery.enabled=true`, classes are discovered from `discovery.paths`.
 - If compiled cache is enabled and its artifact is a usable regular file with matching format and fingerprint, discovery is skipped on boot.
 - Prefer discovery for development or cache warmup, not as the main production boot path.
-- Discovery keeps non-abstract PSR-15 classes (request handlers or middleware); plain classes are skipped. Route attributes are read from the class itself and are not inherited, so repeat them on each concrete class.
+- Discovery keeps non-abstract PSR-15 classes (request handlers or middleware); plain classes are skipped (a plain class listed explicitly in `classes` fails extraction). Route attributes are read from the class itself and are not inherited, so repeat them on each concrete class.
 - Explicit `classes` may still name an abstract class when the container binds that service ID to a concrete implementation; classes with private constructors are also allowed when a factory supplies them.
 - `strategy=token` parses PHP files without requiring PSR-4 path mappings.
-- `strategy=psr4` resolves class names from `discovery.psr4.mappings`, written as `namespace => path` exactly as in Composer `autoload.psr-4` (a trailing `\` on the namespace and a trailing `/` on the path are accepted). Files under `discovery.paths` that no mapping covers are skipped, as Composer does; use `strategy=token` if you need them scanned. Mapping paths are compared with the discovered file paths as written, so write `discovery.paths` and mapping paths in the same form (`./src` and `src` never match); relative paths are relative to the working directory. With overlapping mappings, the longest path wins. An invalid mapping entry throws `InvalidConfigurationException`.
+- `strategy=psr4` resolves class names from `discovery.psr4.mappings`, written as `namespace => path` exactly as in Composer `autoload.psr-4` (a trailing `\` on the namespace and a trailing `/` on the path are accepted). Files under `discovery.paths` that no mapping covers are skipped, as Composer does; use `strategy=token` if you need them scanned. Mapping paths are compared with the discovered file paths as written, so write `discovery.paths` and mapping paths in the same form (`./src` and `src` never match); relative paths are relative to the working directory. With overlapping mappings, the longest path wins. An invalid mapping entry throws `InvalidConfigurationException`: a key that is not a valid namespace (typically a 1.x `path => namespace` entry such as `'src/Foo' => 'App\Foo'`; swap key and value), or two namespaces mapped to the same path.
 
 ## Compiled Cache Behavior
 
@@ -233,7 +233,7 @@ With `opcache.validate_timestamps=0`, PHP-FPM keeps serving its cached copy of a
 
 ## Basic Usage
 
-Response examples use `Laminas\Diactoros\Response\JsonResponse`; install `laminas/laminas-diactoros` if it is not already available, or substitute your application's PSR-7 response implementation. Register each example handler as a container service and add it to `routing_attributes.classes` (or discovery). 
+Response examples use `Laminas\Diactoros\Response\JsonResponse`; install `laminas/laminas-diactoros` if it is not already available, or substitute your application's PSR-7 response implementation. Register each example handler as a container service and add it to `routing_attributes.classes` (or discovery).
 
 Attribute routes are registered by a delegator when the container creates `Mezzio\Router\RouteCollector`, so they are added **before** the routes in `config/routes.php`. A router that picks the first registered match among overlapping patterns therefore prefers the attribute route, and a `config/routes.php` entry that repeats an attribute route's name, or path and method, is rejected by Mezzio's duplicate-route detection (enabled by default). `duplicate_strategy` only resolves duplicates among attribute routes, not clashes with `config/routes.php`.
 
@@ -467,7 +467,7 @@ Integration tests exercise real `ServiceManager`, `RouteCollector`, routing and 
 
 Routes with the same handler service, handler method, and middleware stack can share one pipeline, even when their paths differ. Resolved instances live as long as their lazy wrappers, including across requests in long-running workers; container non-sharing settings do not cause an already-resolved wrapper to fetch a fresh instance. Keep handlers and middleware free of stored per-request state, including tenant identity, authorization decisions, and request/response objects.
 
-## Route table
+## Route Table
 
 `Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver` is registered in the container. `resolve()` returns a `list<RouteDefinition>`: the configured `classes` plus discovered classes, extracted and passed through `duplicate_strategy`. It never reads or writes the compiled cache and does not instantiate handlers. Each `RouteDefinition` exposes the readonly properties `path`, `methods`, `handlerService`, `handlerMethod` (`handle` or `process`), `middlewareServices`, `name`, and `defaults`. Use it, for example, to assert in a test that every route carries the middleware your application requires:
 
@@ -495,10 +495,10 @@ final class RouteTableTest extends TestCase
 
 2.0 supports route attributes on PSR-15 classes only. Review these changes:
 
-- **Method routes became class routes.** Move the route attribute from the method to the class, and make the routed method `handle()` of a `RequestHandlerInterface` (or `process()` of a `MiddlewareInterface`). Modifier attributes on `handle()`/`process()` keep working. A route attribute on any method now fails extraction with `InvalidRouteDefinitionException`. Plain (non-PSR-15) classes are no longer supported; discovery skips them.
+- **Method routes became class routes.** Move the route attribute from the method to the class, and make the routed method `handle()` of a `RequestHandlerInterface` (or `process()` of a `MiddlewareInterface`). Modifier attributes on `handle()`/`process()` keep working. A route attribute on any method now fails extraction with `InvalidRouteDefinitionException`. Plain (non-PSR-15) classes are no longer supported: discovery skips them, while a plain class listed explicitly in `classes` fails extraction.
 - **Inherited method routes fail.** In 1.x a method route declared on a parent or abstract class was inherited by its children. In 2.0 that fails extraction; put the route attribute on each concrete PSR-15 class (PHP does not inherit class attributes).
 - **Delete removed config keys.** `routing_attributes.handlers` and `routing_attributes.discovery.psr4.fallback_to_token` now throw `InvalidConfigurationException` whenever present, whatever the value. The 0.x options (`lazy_service_resolution`, `discovery.class_map_cache`, `cache.mode`, `cache.backend`, `cache.strict`, `cache.write_fail_strategy`) are now simply ignored.
-- **PSR-4 mappings are `namespace => path`**, as in Composer `autoload.psr-4`. Configs already written that way start working. Files that no mapping covers are skipped (use `strategy=token` to scan them). Write `discovery.paths` and the mapping paths in the same form (`./src` and `src` never match); relative paths are relative to the working directory.
+- **PSR-4 mappings are `namespace => path`**, as in Composer `autoload.psr-4`. Configs already written that way start working. A 1.x `path => namespace` entry (for example `'src/Foo' => 'App\Foo'`) is rejected with `InvalidConfigurationException`: swap key and value. Two namespaces mapped to the same path are also rejected. Files that no mapping covers are skipped (use `strategy=token` to scan them). Write `discovery.paths` and the mapping paths in the same form (`./src` and `src` never match); relative paths are relative to the working directory.
 - **CLI.** `mezzio:routes:list` is no longer registered by this package when `mezzio/mezzio-tooling` is absent; use `routing-attributes:routes:list`. Without a tooling config loader it loads `config/routes.php` relative to the working directory.
 - **Removed internals.** `AttributeRouteProvider::DUPLICATE_STRATEGY_*`, the deprecated `RouteMiddlewareDisplayResolver` constant, the deprecated config parsers, the legacy modifier bridge, `MethodInvokerMiddleware`, and `MethodSignatureValidator`. `ServiceMiddlewareResolver` is no longer a container service.
 - **Dependencies.** `mezzio/mezzio-router` `^4.1`, `psr/http-message` `^2.0`, `psr/container` `^2.0`, `sirix/mezzio-routing-contracts` `^1.3`.
