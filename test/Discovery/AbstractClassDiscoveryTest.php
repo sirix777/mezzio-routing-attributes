@@ -42,11 +42,10 @@ final class AbstractClassDiscoveryTest extends TestCase
         $concreteClass = Psr15\ConcreteHandler::class;
         $discovery     = new DiscoveryClassMapResolver(
             $strategy,
-            false,
             new DiscoveryFileInventory([$path]),
             new PhpClassNameParser(),
             new Psr4ClassNameResolver([
-                $path => __NAMESPACE__ . '\Fixture\AbstractRoutes\Psr15\\',
+                __NAMESPACE__ . '\Fixture\AbstractRoutes\Psr15\\' => $path,
             ]),
             new RoutableClassFilter()
         );

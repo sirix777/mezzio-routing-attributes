@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Sirix\Mezzio\Routing\Attributes\Discovery;
 
+use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
+
 use function array_keys;
 use function preg_match;
 use function rtrim;
@@ -21,19 +23,15 @@ final class Psr4ClassNameResolver
     private array $normalizedMappings = [];
 
     /**
-     * @param array<non-empty-string, non-empty-string> $mappings
+     * @param array<non-empty-string, non-empty-string> $mappings namespace => path
      */
     public function __construct(array $mappings)
     {
-        foreach ($mappings as $basePath => $baseNamespace) {
+        foreach ($mappings as $baseNamespace => $basePath) {
             $normalizedPath      = $this->normalizePath($basePath);
-            $normalizedNamespace = $this->normalizeNamespace($baseNamespace);
-            if ('' === $normalizedPath) {
-                continue;
-            }
-
-            if ('' === $normalizedNamespace) {
-                continue;
+            $normalizedNamespace = $this->normalizeNamespace((string) $baseNamespace);
+            if ('' === $normalizedPath || '' === $normalizedNamespace) {
+                throw InvalidConfigurationException::invalidDiscoveryPsr4MappingNamespace($baseNamespace);
             }
 
             $this->normalizedMappings[$normalizedPath] = $normalizedNamespace;

@@ -35,7 +35,7 @@ final readonly class RoutingAttributesConfig
      * @param 'resolved'|'upstream'                     $classicRoutesMiddlewareDisplay
      * @param list<non-empty-string>                    $discoveryPaths
      * @param 'psr4'|'token'                            $discoveryStrategy
-     * @param array<non-empty-string, non-empty-string> $discoveryPsr4Mappings
+     * @param array<non-empty-string, non-empty-string> $discoveryPsr4Mappings          namespace => path
      * @param array<non-empty-string, int>              $modifierPriorities             modifier class => priority, higher runs earlier
      */
     public function __construct(

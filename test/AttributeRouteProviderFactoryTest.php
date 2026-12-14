@@ -422,7 +422,6 @@ final class AttributeRouteProviderFactoryTest extends TestCase
 
         return new DiscoveryClassMapResolver(
             'token',
-            true,
             new DiscoveryFileInventory($paths),
             new PhpClassNameParser(),
             new Psr4ClassNameResolver([]),

@@ -220,15 +220,15 @@ class InvalidConfigurationException extends InvalidArgumentException
     public static function invalidDiscoveryPsr4MappingPath(mixed $path): self
     {
         return new self(sprintf(
-            'Configuration key "routing_attributes.discovery.psr4.mappings" must contain non-empty string paths as keys; received %s.',
+            'Configuration key "routing_attributes.discovery.psr4.mappings" must map non-empty string paths to namespaces ("namespace" => "path"); received %s as path.',
             get_debug_type($path)
         ));
     }
 
-    public static function invalidDiscoveryPsr4MappingNamespace(mixed $namespace): self
+    public static function invalidDiscoveryPsr4MappingNamespace(int|string $namespace): self
     {
         return new self(sprintf(
-            'Configuration key "routing_attributes.discovery.psr4.mappings" must contain non-empty string namespaces as values; received %s.',
+            'Configuration key "routing_attributes.discovery.psr4.mappings" must use non-empty string namespaces as keys ("namespace" => "path"); received %s as namespace.',
             get_debug_type($namespace)
         ));
     }

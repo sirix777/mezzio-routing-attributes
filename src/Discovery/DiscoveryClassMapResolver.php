@@ -14,7 +14,6 @@ final readonly class DiscoveryClassMapResolver implements DiscoveredClassesResol
      */
     public function __construct(
         private string $strategy,
-        private bool $psr4FallbackToToken,
         private DiscoveryFileInventory $fileInventory,
         private PhpClassNameParser $classNameParser,
         private Psr4ClassNameResolver $psr4ClassNameResolver,
@@ -52,14 +51,8 @@ final readonly class DiscoveryClassMapResolver implements DiscoveredClassesResol
         }
 
         $className = $this->psr4ClassNameResolver->resolve($file);
-        if (null !== $className) {
-            return [$className];
-        }
 
-        if ($this->psr4FallbackToToken) {
-            return $this->classNameParser->parse($file);
-        }
-
-        return [];
+        // A file outside every mapping is not a PSR-4 class; there is no token fallback.
+        return null === $className ? [] : [$className];
     }
 }

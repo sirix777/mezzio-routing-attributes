@@ -12,6 +12,7 @@ use function in_array;
 use function is_array;
 use function is_bool;
 use function is_string;
+use function trim;
 
 final readonly class DiscoveryConfigParser
 {
@@ -79,16 +80,16 @@ final readonly class DiscoveryConfigParser
                 throw InvalidConfigurationException::invalidDiscoveryPsr4MappingsType($mappings);
             }
 
-            foreach ($mappings as $basePath => $namespace) {
-                if (! is_string($basePath) || '' === $basePath) {
-                    throw InvalidConfigurationException::invalidDiscoveryPsr4MappingPath($basePath);
-                }
-
-                if (! is_string($namespace) || '' === $namespace) {
+            foreach ($mappings as $namespace => $path) {
+                if (! is_string($namespace) || '' === trim($namespace, '\\')) {
                     throw InvalidConfigurationException::invalidDiscoveryPsr4MappingNamespace($namespace);
                 }
 
-                $normalizedDiscoveryPsr4Mappings[$basePath] = $namespace;
+                if (! is_string($path) || '' === trim($path, '/\\')) {
+                    throw InvalidConfigurationException::invalidDiscoveryPsr4MappingPath($path);
+                }
+
+                $normalizedDiscoveryPsr4Mappings[$namespace] = $path;
             }
 
             if (RoutingAttributesConfig::DISCOVERY_STRATEGY_PSR4 === $discoveryStrategy && [] === $normalizedDiscoveryPsr4Mappings) {

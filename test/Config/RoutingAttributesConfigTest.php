@@ -302,7 +302,7 @@ final class RoutingAttributesConfigTest extends TestCase
                     'strategy' => 'psr4',
                     'psr4'     => [
                         'mappings' => [
-                            '/app/src' => 'App\\',
+                            'App\\' => '/app/src',
                         ],
                     ],
                 ],
@@ -312,7 +312,7 @@ final class RoutingAttributesConfigTest extends TestCase
         self::assertTrue($config->discoveryEnabled);
         self::assertSame('psr4', $config->discoveryStrategy);
         self::assertSame([
-            '/app/src' => 'App\\',
+            'App\\' => '/app/src',
         ], $config->discoveryPsr4Mappings);
     }
 
@@ -349,7 +349,9 @@ final class RoutingAttributesConfigTest extends TestCase
         ]);
     }
 
-    public function testThrowsWhenDiscoveryPsr4MappingPathInvalid(): void
+    /** @param array<mixed> $mappings */
+    #[DataProvider('invalidPsr4Mappings')]
+    public function testInvalidPsr4MappingThrows(array $mappings): void
     {
         $this->expectException(InvalidConfigurationException::class);
         RoutingAttributesConfig::fromRootConfig([
@@ -360,33 +362,39 @@ final class RoutingAttributesConfigTest extends TestCase
                     'paths'    => ['/app/src'],
                     'strategy' => 'psr4',
                     'psr4'     => [
-                        'mappings' => [
-                            '' => 'App\\',
-                        ],
+                        'mappings' => $mappings,
                     ],
                 ],
             ],
         ]);
     }
 
-    public function testThrowsWhenDiscoveryPsr4MappingNamespaceInvalid(): void
+    /** @return iterable<string, array{array<mixed>}> */
+    public static function invalidPsr4Mappings(): iterable
     {
-        $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes'   => [],
-                'discovery' => [
-                    'enabled'  => true,
-                    'paths'    => ['/app/src'],
-                    'strategy' => 'psr4',
-                    'psr4'     => [
-                        'mappings' => [
-                            '/app/src' => '',
-                        ],
-                    ],
-                ],
-            ],
-        ]);
+        yield 'empty namespace' => [[
+            '' => 'src',
+        ]];
+
+        yield 'empty path' => [[
+            'Ns' => '',
+        ]];
+
+        yield 'integer namespace key' => [[
+            0 => 'src',
+        ]];
+
+        yield 'non-string path' => [[
+            'Ns' => 5,
+        ]];
+
+        yield 'namespace of separators only' => [[
+            '\\' => 'src',
+        ]];
+
+        yield 'path of separators only' => [[
+            'Ns' => '/',
+        ]];
     }
 
     #[DataProvider('invalidlyTypedConfigurations')]
