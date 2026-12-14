@@ -45,9 +45,7 @@ final readonly class ConfigProvider
         ];
 
         if ($consolePolicy->canRegisterConsoleConfig()) {
-            $config['laminas-cli'] = $this->getConsoleConfig(
-                $consolePolicy->shouldRegisterMezzioRoutesListAlias()
-            );
+            $config['laminas-cli'] = $this->getConsoleConfig();
         }
 
         return $config;
@@ -98,21 +96,13 @@ final readonly class ConfigProvider
     /**
      * @return array{commands: array<string, class-string>}
      */
-    public function getConsoleConfig(bool $registerMezzioAlias = false): array
+    public function getConsoleConfig(): array
     {
-        $commands = [
-            'routing-attributes:routes:list'  => ListRoutesCommand::class,
-            'routing-attributes:cache:clear'  => ClearRouteCacheCommand::class,
-            'routing-attributes:cache:warmup' => WarmRouteCacheCommand::class,
-        ];
-
-        if ($registerMezzioAlias) {
-            $commands['mezzio:routes:list'] = ListRoutesCommand::class;
-        }
-
         return [
             'commands' => [
-                ...$commands,
+                'routing-attributes:routes:list'  => ListRoutesCommand::class,
+                'routing-attributes:cache:clear'  => ClearRouteCacheCommand::class,
+                'routing-attributes:cache:warmup' => WarmRouteCacheCommand::class,
             ],
         ];
     }

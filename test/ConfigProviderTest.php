@@ -120,7 +120,7 @@ class ConfigProviderTest extends TestCase
         );
     }
 
-    public function testRegistersConsoleAliasWhenLaminasCliAvailableWithoutTooling(): void
+    public function testRegistersPackageCommandsWhenLaminasCliAvailableWithoutTooling(): void
     {
         $provider     = new ConfigProvider(new ConsoleRegistrationPolicy(true, false));
         $config       = $provider();
@@ -129,8 +129,9 @@ class ConfigProviderTest extends TestCase
         self::assertArrayHasKey('laminas-cli', $config);
         self::assertSame(
             ListRoutesCommand::class,
-            $config['laminas-cli']['commands']['mezzio:routes:list']
+            $config['laminas-cli']['commands']['routing-attributes:routes:list']
         );
+        self::assertArrayNotHasKey('mezzio:routes:list', $config['laminas-cli']['commands']);
         self::assertSame(
             ClearRouteCacheCommand::class,
             $config['laminas-cli']['commands']['routing-attributes:cache:clear']

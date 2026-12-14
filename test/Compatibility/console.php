@@ -123,7 +123,7 @@ try {
             $container = container($withTooling, $override);
             $config    = $container->get('config');
             check(ListRoutesCommand::class === $config['laminas-cli']['commands']['routing-attributes:routes:list'], 'Package command missing');
-            check($config['laminas-cli']['commands']['mezzio:routes:list'] === ($withTooling ? UpstreamCommand::class : ListRoutesCommand::class), 'Unexpected upstream alias');
+            check(! $withTooling ? ! isset($config['laminas-cli']['commands']['mezzio:routes:list']) : UpstreamCommand::class === $config['laminas-cli']['commands']['mezzio:routes:list'], 'Unexpected upstream alias');
             $command = $container->get($service);
             check($command instanceof Command, 'Command factory failed');
             check($command instanceof ListRoutesCommand === ($override || ListRoutesCommand::class === $service), 'Override policy failed');

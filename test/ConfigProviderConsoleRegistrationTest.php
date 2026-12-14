@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use Sirix\Mezzio\Routing\Attributes\Command\ClearRouteCacheCommand;
 use Sirix\Mezzio\Routing\Attributes\Command\ClearRouteCacheCommandFactory;
+use Sirix\Mezzio\Routing\Attributes\Command\ConsoleRegistrationPolicy;
 use Sirix\Mezzio\Routing\Attributes\Command\ListRoutesCommand;
 use Sirix\Mezzio\Routing\Attributes\Command\ListRoutesCommandDelegator;
 use Sirix\Mezzio\Routing\Attributes\Command\ListRoutesCommandFactory;
@@ -17,6 +18,7 @@ use Sirix\Mezzio\Routing\Attributes\Command\WarmRouteCacheCommandFactory;
 use Sirix\Mezzio\Routing\Attributes\ConfigProvider;
 use Symfony\Component\Console\Command\Command;
 
+use function array_keys;
 use function class_exists;
 use function interface_exists;
 
@@ -54,10 +56,7 @@ final class ConfigProviderConsoleRegistrationTest extends TestCase
                 WarmRouteCacheCommand::class,
                 $config['laminas-cli']['commands']['routing-attributes:cache:warmup']
             );
-            self::assertSame(
-                ListRoutesCommand::class,
-                $config['laminas-cli']['commands']['mezzio:routes:list']
-            );
+            self::assertArrayNotHasKey('mezzio:routes:list', $config['laminas-cli']['commands']);
             self::assertSame(ListRoutesCommandFactory::class, $dependencies['factories'][ListRoutesCommand::class]);
             self::assertSame(ClearRouteCacheCommandFactory::class, $dependencies['factories'][ClearRouteCacheCommand::class]);
             self::assertSame(WarmRouteCacheCommandFactory::class, $dependencies['factories'][WarmRouteCacheCommand::class]);
@@ -69,6 +68,16 @@ final class ConfigProviderConsoleRegistrationTest extends TestCase
         }
 
         self::assertArrayNotHasKey(self::TOOLING_LIST_ROUTES_COMMAND, $dependencies['delegators']);
+    }
+
+    public function testNoMezzioRoutesListAliasWithoutTooling(): void
+    {
+        $config = (new ConfigProvider(new ConsoleRegistrationPolicy(true, false)))();
+
+        self::assertSame(
+            ['routing-attributes:routes:list', 'routing-attributes:cache:clear', 'routing-attributes:cache:warmup'],
+            array_keys($config['laminas-cli']['commands'])
+        );
     }
 
     #[RunInSeparateProcess]

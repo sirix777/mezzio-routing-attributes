@@ -39,10 +39,4 @@ final readonly class ConsoleRegistrationPolicy
         return $this->laminasCliAvailable
             && $this->toolingOverrideAvailable;
     }
-
-    public function shouldRegisterMezzioRoutesListAlias(): bool
-    {
-        return $this->laminasCliAvailable
-            && ! $this->toolingOverrideAvailable;
-    }
 }

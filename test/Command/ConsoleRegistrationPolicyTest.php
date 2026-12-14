@@ -15,16 +15,14 @@ final class ConsoleRegistrationPolicyTest extends TestCase
 
         self::assertFalse($policy->canRegisterConsoleConfig());
         self::assertFalse($policy->shouldRegisterToolingDelegator());
-        self::assertFalse($policy->shouldRegisterMezzioRoutesListAlias());
     }
 
-    public function testRegistersAliasWhenOnlyLaminasCliAvailable(): void
+    public function testNoToolingDelegatorWhenOnlyLaminasCliAvailable(): void
     {
         $policy = new ConsoleRegistrationPolicy(true, false);
 
         self::assertTrue($policy->canRegisterConsoleConfig());
         self::assertFalse($policy->shouldRegisterToolingDelegator());
-        self::assertTrue($policy->shouldRegisterMezzioRoutesListAlias());
     }
 
     public function testRegistersToolingDelegatorWhenAvailable(): void
@@ -33,6 +31,5 @@ final class ConsoleRegistrationPolicyTest extends TestCase
 
         self::assertTrue($policy->canRegisterConsoleConfig());
         self::assertTrue($policy->shouldRegisterToolingDelegator());
-        self::assertFalse($policy->shouldRegisterMezzioRoutesListAlias());
     }
 }
