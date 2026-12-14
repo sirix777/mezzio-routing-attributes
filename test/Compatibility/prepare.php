@@ -37,8 +37,8 @@ if ('dev-lowest' === $mode) {
 }
 
 if ('tooling' === $mode) {
-    // Tooling 2.13 supports PHP 8.1–8.4 and Router 3, so it has a dedicated job.
-    $requirements['mezzio/mezzio-tooling'] = '~2.13.0';
+    // Tooling 2.15 supports PHP 8.1–8.4 and Router 3/4, so it has a dedicated job.
+    $requirements['mezzio/mezzio-tooling'] = '~2.15.0';
 }
 $manifest = \json_encode([
     'name'     => 'sirix/routing-attributes-compatibility',
