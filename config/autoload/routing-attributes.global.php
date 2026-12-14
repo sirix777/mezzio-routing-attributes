@@ -8,10 +8,6 @@ return [
         'classes' => [],
         // Duplicate strategy: "throw" (default) or "ignore".
         'duplicate_strategy' => 'throw',
-        // Handler mode: "psr15" (default) or "callable" for method-level controllers/actions.
-        'handlers' => [
-            'mode' => 'psr15',
-        ],
         // If true, overrides mezzio:routes:list with attribute-aware implementation (when tooling is installed).
         'override_mezzio_routes_list_command' => false,
         'route_list' => [
@@ -22,17 +18,16 @@ return [
         // Optional class discovery by scanning directories for routable classes.
         'discovery' => [
             'enabled' => false,
-            // Directories to scan for concrete routable classes, including inherited attributed methods.
-            // PSR-15 handlers are supported by default; method actions require handlers.mode="callable".
+            // Directories to scan for concrete routable PSR-15 classes.
+            // PSR-15 handlers and middleware are supported.
             // Abstract classes are skipped by discovery.
             'paths' => [],
             // Discovery strategy: "token" (default) or "psr4".
             'strategy' => 'token',
             'psr4' => [
-                // Required when strategy is "psr4": base path => base namespace.
+                // Required when strategy is "psr4": namespace => path, as in Composer autoload.psr-4
+                // (for example 'App\\' => 'src/').
                 'mappings' => [],
-                // Fallback to token parser when PSR-4 mapping does not resolve a class.
-                'fallback_to_token' => true,
             ],
         ],
         // Optional compiled route registrar cache.
