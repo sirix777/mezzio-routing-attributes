@@ -26,6 +26,7 @@ use Sirix\Mezzio\Routing\Attributes\Factory\CompiledRouteRegistrarCacheFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\DiscoveryClassMapResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\DuplicateRouteResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\MiddlewarePipelineFactoryFactory;
+use Sirix\Mezzio\Routing\Attributes\Factory\RouteDefinitionResolverFactory;
 
 final readonly class ConfigProvider
 {
@@ -67,6 +68,7 @@ final readonly class ConfigProvider
                 MiddlewarePipelineFactory::class          => MiddlewarePipelineFactoryFactory::class,
                 DuplicateRouteResolver::class             => DuplicateRouteResolverFactory::class,
                 RouteRegistrarCacheInterface::class       => CompiledRouteRegistrarCacheFactory::class,
+                RouteDefinitionResolver::class            => RouteDefinitionResolverFactory::class,
             ],
             'aliases'    => [
                 AttributeRouteExtractorInterface::class => AttributeRouteExtractor::class,

@@ -25,6 +25,7 @@ use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteCacheWarmer;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\BothInterfacesHandler;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\PlainRequestHandler;
@@ -66,13 +67,11 @@ final class EntrypointCacheTest extends TestCase
                     'routing_attributes' => [
                         'classes' => [$class],
                     ],
-                ]), $extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $cache);
+                ]), new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), [$class]), $cache);
                 self::assertTrue($warmer->warm());
             }
             $provider  = new AttributeRouteProvider(
-                $extractor,
-                [$class],
-                new DuplicateRouteResolver('throw'),
+                new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), [$class]),
                 new MiddlewarePipelineFactory($container, new ServiceMiddlewareResolver()),
                 $cache
             );

@@ -52,10 +52,11 @@ final class AbstractClassDiscoveryTest extends TestCase
         $resolver = new RouteDefinitionResolver(
             $this->createExtractor(),
             new DuplicateRouteResolver($duplicates),
-            $discovery
+            $discovery,
+            []
         );
 
-        $routes = $resolver->resolve([]);
+        $routes = $resolver->resolve();
 
         self::assertCount(1, $routes);
         self::assertSame($concreteClass, $routes[0]->handlerService);
@@ -94,9 +95,10 @@ final class AbstractClassDiscoveryTest extends TestCase
         $resolver      = new RouteDefinitionResolver(
             $this->createExtractor(),
             new DuplicateRouteResolver('throw'),
-            new NullDiscoveredClassesResolver()
+            new NullDiscoveredClassesResolver(),
+            [$abstractClass]
         );
-        $routes = $resolver->resolve([$abstractClass]);
+        $routes = $resolver->resolve();
         self::assertCount(1, $routes);
         self::assertSame($abstractClass, $routes[0]->handlerService);
         $pipeline = new MiddlewarePipelineFactory(

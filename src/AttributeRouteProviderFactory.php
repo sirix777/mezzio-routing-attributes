@@ -9,8 +9,6 @@ use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
-use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveredClassesResolverInterface;
-use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 
 final class AttributeRouteProviderFactory
 {
@@ -23,12 +21,9 @@ final class AttributeRouteProviderFactory
         $config = $container->get(RoutingAttributesConfig::class);
 
         return new AttributeRouteProvider(
-            $container->get(AttributeRouteExtractorInterface::class),
-            $config->classes,
-            $container->get(DuplicateRouteResolver::class),
+            $container->get(RouteDefinitionResolver::class),
             $container->get(MiddlewarePipelineFactory::class),
             $container->get(RouteRegistrarCacheInterface::class),
-            $container->get(DiscoveredClassesResolverInterface::class),
             writeOnMiss: $config->cacheWriteOnMiss
         );
     }

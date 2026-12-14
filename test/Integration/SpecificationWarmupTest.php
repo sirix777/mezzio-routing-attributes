@@ -28,6 +28,7 @@ use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteCacheWarmer;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use Sirix\Mezzio\Routing\Contracts\Exception\InvalidMiddlewareSpecificationException;
 use Sirix\Mezzio\Routing\Contracts\MiddlewareFactoryInterface;
@@ -59,7 +60,11 @@ final class SpecificationWarmupTest extends TestCase
                 'classes' => [FactoryModifierHandler::class],
             ],
         ]);
-        $warmer     = new RouteCacheWarmer($config, $extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $cache);
+        $warmer     = new RouteCacheWarmer(
+            $config,
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $config->classes),
+            $cache
+        );
         $container  = $this->createMock(ContainerInterface::class);
         $factory    = $this->createMock(MiddlewareFactoryInterface::class);
         $middleware = $this->createMock(MiddlewareInterface::class);
@@ -111,7 +116,11 @@ final class SpecificationWarmupTest extends TestCase
                 'classes' => [FactoryModifierHandler::class],
             ],
         ]);
-        $warmer    = new RouteCacheWarmer($config, $extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $cache);
+        $warmer    = new RouteCacheWarmer(
+            $config,
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $config->classes),
+            $cache
+        );
         $command   = new CommandTester(new WarmRouteCacheCommand($warmer, $file));
         $container = $this->createMock(ContainerInterface::class);
         $container->expects(self::never())->method('get');
@@ -130,9 +139,7 @@ final class SpecificationWarmupTest extends TestCase
             self::assertStringContainsString('factory', $command->getDisplay());
             self::assertSame($previous, file_get_contents($file));
             $provider = new AttributeRouteProvider(
-                $extractor,
-                [FactoryModifierHandler::class],
-                new DuplicateRouteResolver('throw'),
+                new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), [FactoryModifierHandler::class]),
                 $pipeline,
                 new NullRouteRegistrarCache()
             );

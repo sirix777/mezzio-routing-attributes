@@ -11,12 +11,14 @@ use Psr\Container\ContainerInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Sirix\Mezzio\Routing\Attributes\AttributeRouteProvider;
 use Sirix\Mezzio\Routing\Attributes\Cache\NullRouteRegistrarCache;
+use Sirix\Mezzio\Routing\Attributes\Discovery\NullDiscoveredClassesResolver;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteCollectorDelegator;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use stdClass;
 
@@ -60,9 +62,7 @@ final class RouteCollectorDelegatorTest extends TestCase
         ;
 
         $provider = new AttributeRouteProvider(
-            $extractor,
-            [TestMiddleware::class],
-            new DuplicateRouteResolver(),
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver(), new NullDiscoveredClassesResolver(), [TestMiddleware::class]),
             new MiddlewarePipelineFactory($middlewareContainer, new ServiceMiddlewareResolver()),
             new NullRouteRegistrarCache()
         );

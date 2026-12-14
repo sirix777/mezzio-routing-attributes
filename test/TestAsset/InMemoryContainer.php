@@ -8,6 +8,8 @@ use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
+use Sirix\Mezzio\Routing\Attributes\Factory\RouteDefinitionResolverFactory;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 
 use function array_key_exists;
 use function sprintf;
@@ -23,6 +25,10 @@ final class InMemoryContainer implements ContainerInterface
     {
         if (RoutingAttributesConfig::class === $id && ! $this->has($id) && $this->has('config')) {
             $this->services[$id] = RoutingAttributesConfig::fromRootConfig($this->services['config']);
+        }
+
+        if (RouteDefinitionResolver::class === $id && ! $this->has($id)) {
+            $this->services[$id] = (new RouteDefinitionResolverFactory())($this);
         }
 
         if (! $this->has($id)) {

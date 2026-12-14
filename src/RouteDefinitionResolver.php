@@ -13,27 +13,27 @@ use function array_values;
 
 /**
  * Resolves configured and discovered classes into de-duplicated route definitions.
- *
- * @internal
  */
 final readonly class RouteDefinitionResolver
 {
+    /**
+     * @param list<string> $classes
+     */
     public function __construct(
         private AttributeRouteExtractorInterface $extractor,
         private DuplicateRouteResolver $duplicateRouteResolver,
-        private DiscoveredClassesResolverInterface $discoveredClassesResolver
+        private DiscoveredClassesResolverInterface $discoveredClassesResolver,
+        private array $classes
     ) {}
 
     /**
-     * @param list<string> $configuredClasses
-     *
      * @return list<RouteDefinition>
      */
-    public function resolve(array $configuredClasses, bool $includeDiscoveredClasses = true): array
+    public function resolve(): array
     {
         $classes = array_values(array_unique(array_merge(
-            $configuredClasses,
-            $includeDiscoveredClasses ? $this->discoveredClassesResolver->resolve() : []
+            $this->classes,
+            $this->discoveredClassesResolver->resolve()
         )));
 
         return $this->duplicateRouteResolver->resolve($this->extractor->extract($classes));

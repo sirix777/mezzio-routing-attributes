@@ -20,11 +20,10 @@ use Sirix\Mezzio\Router\RadixRouterFactory;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 use Sirix\Mezzio\Routing\Attributes\ConfigProvider;
-use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveredClassesResolverInterface;
-use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\MiddlewareHandler;
 use Sirix\Mezzio\Routing\Attributes\RouteCacheWarmer;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpActionMiddleware;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpDownstream;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpHandler;
@@ -201,9 +200,7 @@ final class HttpRuntimeTest extends TestCase
         if ($warm) {
             $warmer = new RouteCacheWarmer(
                 $container->get(RoutingAttributesConfig::class),
-                $container->get(AttributeRouteExtractorInterface::class),
-                $container->get(DuplicateRouteResolver::class),
-                $container->get(DiscoveredClassesResolverInterface::class),
+                $container->get(RouteDefinitionResolver::class),
                 $container->get(RouteRegistrarCacheInterface::class)
             );
             self::assertTrue($warmer->warm());
