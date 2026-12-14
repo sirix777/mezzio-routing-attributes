@@ -37,7 +37,7 @@ if ('dev-lowest' === $mode) {
 }
 
 if ('tooling' === $mode) {
-    // Tooling 2.15 supports PHP 8.1–8.4 and Router 3/4, so it has a dedicated job.
+    // Tooling 2.15 supports PHP 8.3–8.6 and Router 3/4 (2.14 is the first with Router 4).
     $requirements['mezzio/mezzio-tooling'] = '~2.15.0';
 }
 $manifest = \json_encode([
