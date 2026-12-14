@@ -6,12 +6,7 @@ namespace SirixTest\Mezzio\Routing\Attributes\Extractor;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidRouteDefinitionException;
-use Sirix\Mezzio\Routing\Attributes\Extractor\MethodSignatureValidator;
-use Sirix\Mezzio\Routing\Attributes\Extractor\RouteAttributeReader;
-use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
-use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\AggregatingRemovesKeyHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\AggregatingReplacesPlainKeyHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingClassAndMethodModifiersHandler;
@@ -114,59 +109,6 @@ final class ConflictingModifierDefaultsTest extends TestCase
         self::assertSame([], AttributeRouteExtractorBuilder::create()->extract([ConflictingModifiersWithoutRouteHandler::class]));
     }
 
-    #[Test]
-    public function rememberedLegacyCollectionKeepsOwners(): void
-    {
-        $attributeReader = new RouteAttributeReader();
-        $builder         = new RouteDefinitionBuilder(
-            $attributeReader,
-            new MethodSignatureValidator(),
-            new RouteDataNormalizer()
-        );
-
-        /** @var ReflectionClass<object> $reflection */
-        $reflection     = new ReflectionClass(ConflictingClassAndMethodModifiersHandler::class);
-        $classModifiers = $builder->collectClassModifiers($reflection, ConflictingClassAndMethodModifiersHandler::class);
-        $method         = $reflection->getMethod('index');
-
-        $this->expectException(InvalidRouteDefinitionException::class);
-
-        $builder->buildForMethodWithAttributes(
-            $method,
-            ConflictingClassAndMethodModifiersHandler::class,
-            [],
-            $attributeReader->forReflection($method),
-            $classModifiers
-        );
-    }
-
-    #[Test]
-    public function legacyTupleKeysAreUnowned(): void
-    {
-        $attributeReader = new RouteAttributeReader();
-        $builder         = new RouteDefinitionBuilder(
-            $attributeReader,
-            new MethodSignatureValidator(),
-            new RouteDataNormalizer()
-        );
-
-        $reflection  = new ReflectionClass(ConflictingClassAndMethodModifiersHandler::class);
-        $method      = $reflection->getMethod('index');
-        $definitions = $builder->buildForMethodWithAttributes(
-            $method,
-            ConflictingClassAndMethodModifiersHandler::class,
-            [],
-            $attributeReader->forReflection($method),
-            [[], [
-                'format' => 'json',
-            ]]
-        );
-
-        self::assertSame([
-            'format' => 'csv',
-        ], $definitions[0]->defaults);
-    }
-
     /**
      * @param class-string $className
      *
@@ -174,7 +116,7 @@ final class ConflictingModifierDefaultsTest extends TestCase
      */
     private function defaults(string $className): array
     {
-        $routes = AttributeRouteExtractorBuilder::create(true)->extract([$className]);
+        $routes = AttributeRouteExtractorBuilder::create()->extract([$className]);
 
         self::assertCount(1, $routes);
 

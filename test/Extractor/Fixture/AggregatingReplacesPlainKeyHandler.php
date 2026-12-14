@@ -6,17 +6,18 @@ namespace SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
-final class AggregatingReplacesPlainKeyHandler
+#[Get('/aggregating-replaces')]
+final class AggregatingReplacesPlainKeyHandler implements RequestHandlerInterface
 {
-    #[Get('/aggregating-replaces')]
     #[TestAttributeModifier(defaults: [
         'k' => 'plain',
     ])]
     #[RewritingAggregatingModifier('k', 'aggregated')]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented: ' . $request->getMethod());
     }

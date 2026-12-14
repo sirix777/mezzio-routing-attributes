@@ -11,16 +11,11 @@ use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
 #[TestAttributeModifier(middleware: ['ordinary.duplicate'])]
+#[Get('/ordinary-duplicate', name: 'ordinary.duplicate')]
 final class DuplicateOrdinaryModifierHandler implements RequestHandlerInterface
 {
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        throw new RuntimeException('Not implemented in test fixture.');
-    }
-
-    #[Get('/ordinary-duplicate', name: 'ordinary.duplicate')]
     #[TestAttributeModifier(middleware: ['ordinary.duplicate'])]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

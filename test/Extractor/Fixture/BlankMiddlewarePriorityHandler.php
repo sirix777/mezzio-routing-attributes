@@ -6,15 +6,16 @@ namespace SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
 #[MiddlewareModifierA([' ', 'a'])]
-final class BlankMiddlewarePriorityHandler
+#[Get('/blank-priority')]
+final class BlankMiddlewarePriorityHandler implements RequestHandlerInterface
 {
-    #[Get('/blank-priority')]
     #[MiddlewareModifierB(['b'])]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented: ' . $request->getMethod());
     }

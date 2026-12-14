@@ -73,6 +73,16 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
         ));
     }
 
+    public static function methodRouteNotSupported(string $className, string $methodName): self
+    {
+        return new self(sprintf(
+            'Route attribute on method "%s::%s" is not supported: 2.0 supports class-level routes only. Move the route'
+            . ' attribute to a PSR-15 handler or middleware class; see "Upgrading to 2.0" in the README.',
+            $className,
+            $methodName
+        ));
+    }
+
     public static function nonPublicMethod(string $className, string $methodName): self
     {
         return new self(sprintf(

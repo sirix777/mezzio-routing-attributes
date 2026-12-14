@@ -13,18 +13,13 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 #[AggregatingTestAttributeModifier('query', 'request.mapper', 'mapper.middleware', defaults: [
     'mappings' => ['query'],
 ])]
+#[Get('/legacy-aggregating-defaults', name: 'legacy.aggregating.defaults')]
 final class LegacyDefaultsAggregatingModifierHandler implements RequestHandlerInterface
 {
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        throw new RuntimeException('Not implemented in test fixture.');
-    }
-
-    #[Get('/legacy-aggregating-defaults', name: 'legacy.aggregating.defaults')]
     #[AggregatingTestAttributeModifier('body', 'request.mapper', 'mapper.middleware', defaults: [
         'mappings' => ['body'],
     ])]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

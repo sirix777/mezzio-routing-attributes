@@ -40,7 +40,7 @@ final class ModifierPrioritiesIntegrationTest extends TestCase
     public function testCompiledArtifactKeepsPriorityOrder(): void
     {
         $expected = 'route.mw -> method.b1 -> method.b2 -> class.a -> mapper.unique -> '
-            . PrioritizedModifiersHandler::class . '::index';
+            . PrioritizedModifiersHandler::class . '::handle';
         $priorities = [
             MiddlewareModifierB::class => 10,
         ];
@@ -59,7 +59,7 @@ final class ModifierPrioritiesIntegrationTest extends TestCase
 
         self::assertSame(
             'route.mw -> class.a -> method.b1 -> method.b2 -> mapper.unique -> '
-            . PrioritizedModifiersHandler::class . '::index',
+            . PrioritizedModifiersHandler::class . '::handle',
             $this->registeredDisplay([])
         );
     }
@@ -75,9 +75,6 @@ final class ModifierPrioritiesIntegrationTest extends TestCase
         $container->setService('config', [
             'routing_attributes' => [
                 'classes'             => [PrioritizedModifiersHandler::class],
-                'handlers'            => [
-                    'mode' => 'callable',
-                ],
                 'modifier_priorities' => $priorities,
                 'cache'               => [
                     'enabled' => true,

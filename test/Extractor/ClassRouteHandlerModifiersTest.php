@@ -21,7 +21,6 @@ use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingHandleDefau
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingUniqueMiddlewareClassRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\HandleModifierClassRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\InheritedHandleClassRouteHandler;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MethodRoutesWithHandleModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MiddlewareModifierB;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\OverriddenHandleClassRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ProcessModifierClassRouteMiddleware;
@@ -84,15 +83,6 @@ final class ClassRouteHandlerModifiersTest extends TestCase
         $this->expectException(InvalidRouteDefinitionException::class);
 
         $this->route(ConflictingUniqueMiddlewareClassRouteHandler::class);
-    }
-
-    #[Test]
-    public function classWithMethodRoutesIgnoresHandleModifiers(): void
-    {
-        $route = $this->route(MethodRoutesWithHandleModifierHandler::class);
-
-        self::assertSame('/prefix/x', $route->path);
-        self::assertNotContains('handle.mw', $route->middlewareServices);
     }
 
     #[Test]

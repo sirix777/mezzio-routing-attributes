@@ -6,7 +6,6 @@ namespace SirixTest\Mezzio\Routing\Attributes\Extractor;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use ReflectionClass;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractor;
 use Sirix\Mezzio\Routing\Attributes\Extractor\ClassEligibilityValidator;
 use Sirix\Mezzio\Routing\Attributes\Extractor\MethodSignatureValidator;
@@ -94,7 +93,7 @@ final class ModifierPrioritiesTest extends TestCase
             ['b', 'a'],
             $this->route(PrioritizedClassRouteHandler::class, [
                 MiddlewareModifierB::class => 1,
-            ], false)->middlewareServices,
+            ])->middlewareServices,
         );
     }
 
@@ -115,29 +114,6 @@ final class ModifierPrioritiesTest extends TestCase
         );
     }
 
-    #[Test]
-    public function legacyTupleEntriesHavePriorityZero(): void
-    {
-        $attributeReader = new RouteAttributeReader();
-        $builder         = $this->builder([
-            MiddlewareModifierB::class => 10,
-        ]);
-        $method          = (new ReflectionClass(PrioritizedModifiersHandler::class))->getMethod('index');
-
-        $definitions = $builder->buildForMethodWithAttributes(
-            $method,
-            PrioritizedModifiersHandler::class,
-            [],
-            $attributeReader->forReflection($method),
-            [['legacy.mw'], []]
-        );
-
-        self::assertSame(
-            ['route.mw', 'method.b1', 'method.b2', 'legacy.mw', 'mapper.unique'],
-            $definitions[0]->middlewareServices,
-        );
-    }
-
     /**
      * @param array<non-empty-string, int> $priorities
      *
@@ -152,10 +128,10 @@ final class ModifierPrioritiesTest extends TestCase
      * @param class-string                 $className
      * @param array<non-empty-string, int> $priorities
      */
-    private function route(string $className, array $priorities, bool $allowCallable = true): RouteDefinition
+    private function route(string $className, array $priorities): RouteDefinition
     {
         $extractor = new AttributeRouteExtractor(
-            new ClassEligibilityValidator($allowCallable),
+            new ClassEligibilityValidator(),
             new RouteAttributeReader(),
             $this->builder($priorities)
         );

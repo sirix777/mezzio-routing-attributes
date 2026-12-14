@@ -13,18 +13,13 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 #[AggregatingTestAttributeModifier('query', 'request.mapper', 'mapper.middleware', ['class.middleware'], [
     'class' => true,
 ])]
+#[Get('/aggregating-modifier', name: 'aggregating.modifier')]
 final class AggregatingModifierHandler implements RequestHandlerInterface
 {
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        throw new RuntimeException('Not implemented in test fixture.');
-    }
-
-    #[Get('/aggregating-modifier', name: 'aggregating.modifier')]
     #[AggregatingTestAttributeModifier('body', 'request.mapper', 'mapper.middleware', ['method.middleware'], [
         'method' => true,
     ])]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

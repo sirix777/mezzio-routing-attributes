@@ -17,24 +17,23 @@ use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Sirix\Mezzio\Router\RadixRouterFactory;
-use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 use Sirix\Mezzio\Routing\Attributes\ConfigProvider;
 use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveredClassesResolverInterface;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
-use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
 use Sirix\Mezzio\Routing\Attributes\MiddlewareHandler;
 use Sirix\Mezzio\Routing\Attributes\RouteCacheWarmer;
-use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpActions;
+use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpActionMiddleware;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpDownstream;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpHandler;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpMiddleware;
-use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpPrefixActions;
+use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpOptionalHandler;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpSpecificationFactory;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\HttpTrace;
 
+use function in_array;
 use function is_file;
 use function json_decode;
 use function sys_get_temp_dir;
@@ -108,7 +107,7 @@ final class HttpRuntimeTest extends TestCase
 
     #[TestWith([false])]
     #[TestWith([true])]
-    public function testCallableAndClassMiddlewareReusePipelineWithFreshDownstream(bool $warm): void
+    public function testActionAndClassMiddlewareReusePipelineWithFreshDownstream(bool $warm): void
     {
         [$container] = $this->application($warm);
         $router      = $container->get(RouterInterface::class);
@@ -167,38 +166,6 @@ final class HttpRuntimeTest extends TestCase
         }
     }
 
-    public function testClassPrefixesPreserveMethodMetadataAndModifierOrder(): void
-    {
-        [$container] = $this->application(false);
-        $routes      = $container->get(AttributeRouteExtractorInterface::class)->extract([HttpPrefixActions::class]);
-
-        self::assertCount(2, $routes);
-        foreach ([['/api/v1/orders/', 'orders.list'], ['/api/v1/', 'orders.root']] as $index => [$path, $name]) {
-            self::assertSame($path, $routes[$index]->path);
-            self::assertSame($name, $routes[$index]->name);
-            self::assertSame(['GET'], $routes[$index]->methods);
-            self::assertSame(HttpPrefixActions::class, $routes[$index]->handlerService);
-            self::assertSame('orders', $routes[$index]->handlerMethod);
-            self::assertSame([
-                'class.first', 'class.second', 'method.route', 'class.modifier', 'method.modifier',
-            ], $routes[$index]->middlewareServices);
-            self::assertSame([
-                'scope'      => 'method',
-                'classOnly'  => true,
-                'methodOnly' => true,
-            ], $routes[$index]->defaults);
-        }
-    }
-
-    /** @param non-empty-string $path */
-    #[TestWith(['/'])]
-    #[TestWith(['orders/'])]
-    #[TestWith(['/orders/'])]
-    public function testRootOnlyClassPrefixPreservesMethodPath(string $path): void
-    {
-        self::assertSame($path, (new RouteDataNormalizer())->prependClassPrefixes(HttpPrefixActions::class, $path, [new Get('/')]));
-    }
-
     /** @return array{ServiceManager, HttpTrace} */
     private function application(bool $warm): array
     {
@@ -209,11 +176,8 @@ final class HttpRuntimeTest extends TestCase
         $trace                        = new HttpTrace();
         $config                       = (new ConfigProvider())();
         $config['routing_attributes'] = [
-            'classes'  => [HttpHandler::class, HttpMiddleware::class, HttpActions::class],
-            'handlers' => [
-                'mode' => 'callable',
-            ],
-            'cache'    => [
+            'classes' => [HttpHandler::class, HttpMiddleware::class, HttpActionMiddleware::class, HttpOptionalHandler::class],
+            'cache'   => [
                 'enabled' => $warm,
                 'file'    => $file,
             ],
@@ -226,11 +190,11 @@ final class HttpRuntimeTest extends TestCase
 
             return new RouteCollector($router);
         };
-        foreach ([HttpHandler::class, HttpMiddleware::class, HttpActions::class, HttpSpecificationFactory::class] as $class) {
+        foreach ([HttpHandler::class, HttpMiddleware::class, HttpActionMiddleware::class, HttpOptionalHandler::class, HttpSpecificationFactory::class] as $class) {
             $dependencies['factories'][$class] = static function() use ($class, $trace): object {
                 $trace->created[$class] = ($trace->created[$class] ?? 0) + 1;
 
-                return HttpActions::class === $class ? new HttpActions() : new $class($trace);
+                return in_array($class, [HttpActionMiddleware::class, HttpOptionalHandler::class], true) ? new $class() : new $class($trace);
             };
         }
         $container = new ServiceManager($dependencies);

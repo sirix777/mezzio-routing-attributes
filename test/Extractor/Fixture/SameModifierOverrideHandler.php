@@ -6,15 +6,16 @@ namespace SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
 #[SecondTestAttributeModifier([
     'a' => 'class',
 ])]
-final class SameModifierOverrideHandler
+#[Get('/same-modifier')]
+final class SameModifierOverrideHandler implements RequestHandlerInterface
 {
-    #[Get('/same-modifier')]
     #[SecondTestAttributeModifier([
         'a' => 'method',
         'b' => 'first',
@@ -22,7 +23,7 @@ final class SameModifierOverrideHandler
     #[SecondTestAttributeModifier([
         'b' => 'second',
     ])]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented: ' . $request->getMethod());
     }

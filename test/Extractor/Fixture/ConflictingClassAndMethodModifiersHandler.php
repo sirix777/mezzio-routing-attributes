@@ -6,19 +6,20 @@ namespace SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture;
 
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
 #[TestAttributeModifier(defaults: [
     'format' => 'json',
 ])]
-final class ConflictingClassAndMethodModifiersHandler
+#[Get('/conflict-class-method')]
+final class ConflictingClassAndMethodModifiersHandler implements RequestHandlerInterface
 {
-    #[Get('/conflict-class-method')]
     #[SecondTestAttributeModifier([
         'format' => 'csv',
     ])]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented: ' . $request->getMethod());
     }

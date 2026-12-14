@@ -62,9 +62,6 @@ final class CompiledCacheFallbackIntegrationTest extends TestCase
         return [
             'routing_attributes' => [
                 'classes'  => [PrioritizedModifiersHandler::class],
-                'handlers' => [
-                    'mode' => 'callable',
-                ],
                 'cache'    => [
                     'enabled' => true,
                     'file'    => $this->cacheFile,

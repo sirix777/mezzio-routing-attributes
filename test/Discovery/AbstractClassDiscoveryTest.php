@@ -25,7 +25,6 @@ use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Routing\Attributes\RouteRegistrar;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
-use SirixTest\Mezzio\Routing\Attributes\Discovery\Fixture\AbstractRoutes\Callable as CallableRoutes;
 use SirixTest\Mezzio\Routing\Attributes\Discovery\Fixture\AbstractRoutes\Psr15;
 use SirixTest\Mezzio\Routing\Attributes\Discovery\Fixture\PrivateConstructorHandler;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\InMemoryContainer;
@@ -38,23 +37,22 @@ final class AbstractClassDiscoveryTest extends TestCase
      * @param 'psr4'|'token'   $strategy
      */
     #[DataProvider('discoveryModes')]
-    public function testOnlyConcreteInheritedRouteIsRegistered(bool $allowCallable, string $duplicates, string $strategy): void
+    public function testOnlyConcreteRouteIsRegistered(string $duplicates, string $strategy): void
     {
-        $mode          = $allowCallable ? 'Callable' : 'Psr15';
-        $path          = __DIR__ . '/Fixture/AbstractRoutes/' . $mode;
-        $concreteClass = $allowCallable ? CallableRoutes\ConcreteHandler::class : Psr15\ConcreteHandler::class;
+        $path          = __DIR__ . '/Fixture/AbstractRoutes/Psr15';
+        $concreteClass = Psr15\ConcreteHandler::class;
         $discovery     = new DiscoveryClassMapResolver(
             $strategy,
             false,
             new DiscoveryFileInventory([$path]),
             new PhpClassNameParser(),
             new Psr4ClassNameResolver([
-                $path => __NAMESPACE__ . '\Fixture\AbstractRoutes\\' . $mode . '\\',
+                $path => __NAMESPACE__ . '\Fixture\AbstractRoutes\Psr15\\',
             ]),
-            new RoutableClassFilter($allowCallable)
+            new RoutableClassFilter()
         );
         $resolver = new RouteDefinitionResolver(
-            $this->createExtractor($allowCallable),
+            $this->createExtractor(),
             new DuplicateRouteResolver($duplicates),
             $discovery
         );
@@ -80,59 +78,53 @@ final class AbstractClassDiscoveryTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{bool, 'ignore'|'throw', 'psr4'|'token'}>
+     * @return iterable<string, array{'ignore'|'throw', 'psr4'|'token'}>
      */
     public static function discoveryModes(): iterable
     {
-        foreach ([false, true] as $allowCallable) {
-            foreach (['throw', 'ignore'] as $duplicates) {
-                foreach (['token', 'psr4'] as $strategy) {
-                    yield ($allowCallable ? 'callable' : 'psr15') . '-' . $duplicates . '-' . $strategy => [$allowCallable, $duplicates, $strategy];
-                }
+        foreach (['throw', 'ignore'] as $duplicates) {
+            foreach (['token', 'psr4'] as $strategy) {
+                yield $duplicates . '-' . $strategy => [$duplicates, $strategy];
             }
         }
     }
 
     public function testExplicitAbstractContainerBindingsRemainSupported(): void
     {
-        foreach ([false, true] as $allowCallable) {
-            $abstractClass = $allowCallable ? CallableRoutes\AbstractHandler::class : Psr15\AbstractHandler::class;
-            $concreteClass = $allowCallable ? CallableRoutes\ConcreteHandler::class : Psr15\ConcreteHandler::class;
-            $resolver      = new RouteDefinitionResolver(
-                $this->createExtractor($allowCallable),
-                new DuplicateRouteResolver('throw'),
-                new NullDiscoveredClassesResolver()
-            );
-            $routes = $resolver->resolve([$abstractClass]);
-            self::assertCount(1, $routes);
-            self::assertSame($abstractClass, $routes[0]->handlerService);
-            $pipeline = new MiddlewarePipelineFactory(
-                new InMemoryContainer([
-                    $abstractClass => new $concreteClass(),
-                ]),
-                new ServiceMiddlewareResolver()
-            );
-            $response = $pipeline->createFromSignature($routes[0]->handlerService, $routes[0]->handlerMethod, [])->process(
-                new ServerRequest(),
-                $this->createStub(RequestHandlerInterface::class)
-            );
-            self::assertSame($concreteClass, $response->getHeaderLine('X-Handler'));
-        }
+        $abstractClass = Psr15\AbstractHandler::class;
+        $concreteClass = Psr15\ConcreteHandler::class;
+        $resolver      = new RouteDefinitionResolver(
+            $this->createExtractor(),
+            new DuplicateRouteResolver('throw'),
+            new NullDiscoveredClassesResolver()
+        );
+        $routes = $resolver->resolve([$abstractClass]);
+        self::assertCount(1, $routes);
+        self::assertSame($abstractClass, $routes[0]->handlerService);
+        $pipeline = new MiddlewarePipelineFactory(
+            new InMemoryContainer([
+                $abstractClass => new $concreteClass(),
+            ]),
+            new ServiceMiddlewareResolver()
+        );
+        $response = $pipeline->createFromSignature($routes[0]->handlerService, $routes[0]->handlerMethod, [])->process(
+            new ServerRequest(),
+            $this->createStub(RequestHandlerInterface::class)
+        );
+        self::assertSame($concreteClass, $response->getHeaderLine('X-Handler'));
     }
 
     public function testPrivateConstructorDoesNotExcludeFactoryCreatedHandlers(): void
     {
-        foreach ([false, true] as $allowCallable) {
-            self::assertSame([PrivateConstructorHandler::class], (new RoutableClassFilter($allowCallable))->filter([
-                PrivateConstructorHandler::class,
-            ]));
-        }
+        self::assertSame([PrivateConstructorHandler::class], (new RoutableClassFilter())->filter([
+            PrivateConstructorHandler::class,
+        ]));
     }
 
-    private function createExtractor(bool $allowCallable): AttributeRouteExtractor
+    private function createExtractor(): AttributeRouteExtractor
     {
         return new AttributeRouteExtractor(
-            new ClassEligibilityValidator($allowCallable),
+            new ClassEligibilityValidator(),
             new RouteAttributeReader(),
             new RouteDefinitionBuilder(new RouteAttributeReader(), new MethodSignatureValidator(), new RouteDataNormalizer())
         );
