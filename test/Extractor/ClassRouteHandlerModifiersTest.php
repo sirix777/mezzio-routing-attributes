@@ -10,7 +10,6 @@ use ReflectionClass;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidRouteDefinitionException;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractor;
 use Sirix\Mezzio\Routing\Attributes\Extractor\ClassEligibilityValidator;
-use Sirix\Mezzio\Routing\Attributes\Extractor\MethodSignatureValidator;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteAttributeReader;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
@@ -96,7 +95,7 @@ final class ClassRouteHandlerModifiersTest extends TestCase
     #[Test]
     public function directBuildForClassWithoutHandlerMethodKeepsClassModifiers(): void
     {
-        $builder = new RouteDefinitionBuilder(new RouteAttributeReader(), new MethodSignatureValidator(), new RouteDataNormalizer());
+        $builder = new RouteDefinitionBuilder(new RouteAttributeReader(), new RouteDataNormalizer());
 
         /** @var ReflectionClass<object> $reflection */
         $reflection = new ReflectionClass(ClassRouteWithoutHandlerMethod::class);
@@ -112,13 +111,11 @@ final class ClassRouteHandlerModifiersTest extends TestCase
     private function route(string $className, array $priorities = []): RouteDefinition
     {
         $extractor = new AttributeRouteExtractor(
-            new ClassEligibilityValidator(false),
+            new ClassEligibilityValidator(),
             new RouteAttributeReader(),
             new RouteDefinitionBuilder(
                 new RouteAttributeReader(),
-                new MethodSignatureValidator(),
                 new RouteDataNormalizer(),
-                null,
                 $priorities
             )
         );

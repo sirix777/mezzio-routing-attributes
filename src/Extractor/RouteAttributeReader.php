@@ -21,11 +21,11 @@ final class RouteAttributeReader
     }
 
     /**
-     * @param ReflectionClass<object>|ReflectionMethod $reflection
+     * @param ReflectionClass<object> $reflection
      *
      * @return list<Route>
      */
-    public function forReflection(ReflectionClass|ReflectionMethod $reflection): array
+    public function forReflection(ReflectionClass $reflection): array
     {
         $attributes = [];
 

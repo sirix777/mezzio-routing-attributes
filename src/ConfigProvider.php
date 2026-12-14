@@ -68,9 +68,6 @@ final readonly class ConfigProvider
                 DuplicateRouteResolver::class             => DuplicateRouteResolverFactory::class,
                 RouteRegistrarCacheInterface::class       => CompiledRouteRegistrarCacheFactory::class,
             ],
-            'invokables' => [
-                ServiceMiddlewareResolver::class => ServiceMiddlewareResolver::class,
-            ],
             'aliases'    => [
                 AttributeRouteExtractorInterface::class => AttributeRouteExtractor::class,
             ],

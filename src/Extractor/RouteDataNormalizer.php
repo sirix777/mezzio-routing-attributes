@@ -7,14 +7,12 @@ namespace Sirix\Mezzio\Routing\Attributes\Extractor;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use ReflectionClass;
-use Sirix\Mezzio\Routing\Attributes\Attribute\Route;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidRouteDefinitionException;
 use Sirix\Mezzio\Routing\Contracts\Exception\InvalidMiddlewareSpecificationException;
 use Sirix\Mezzio\Routing\Contracts\MiddlewareSpecification;
 
 use function get_debug_type;
 use function is_string;
-use function ltrim;
 use function trim;
 
 final readonly class RouteDataNormalizer
@@ -30,32 +28,6 @@ final readonly class RouteDataNormalizer
         }
 
         return $path;
-    }
-
-    /**
-     * @param list<Route>      $classRoutes
-     * @param non-empty-string $path
-     *
-     * @return non-empty-string
-     */
-    public function prependClassPrefixes(string $className, string $path, array $classRoutes): string
-    {
-        $prefix = '';
-
-        foreach ($classRoutes as $classRoute) {
-            $classPath = $this->normalizePath($className, $classRoute->path);
-            if ('/' === $classPath) {
-                continue;
-            }
-
-            $prefix .= '/' . trim($classPath, '/');
-        }
-
-        if ('' === $prefix) {
-            return $path;
-        }
-
-        return '/' . trim($prefix, '/') . '/' . ltrim($path, '/');
     }
 
     /**
@@ -165,37 +137,5 @@ final readonly class RouteDataNormalizer
         }
 
         return $normalized;
-    }
-
-    /**
-     * @param list<Route> $classRoutes
-     *
-     * @return list<MiddlewareSpecification|non-empty-string>
-     */
-    public function collectClassMiddleware(array $classRoutes): array
-    {
-        $middleware = [];
-
-        foreach ($classRoutes as $classRoute) {
-            foreach ($classRoute->middleware ?? [] as $service) {
-                $middleware[] = $service;
-            }
-        }
-
-        return $middleware;
-    }
-
-    /**
-     * @param list<MiddlewareSpecification|non-empty-string> $classMiddleware
-     * @param list<MiddlewareSpecification|non-empty-string> $routeMiddleware
-     *
-     * @return list<MiddlewareSpecification|non-empty-string>
-     */
-    public function mergeMiddlewareServices(string $className, array $classMiddleware, array $routeMiddleware): array
-    {
-        return [
-            ...$this->normalizeMiddlewareServices($className, $classMiddleware),
-            ...$routeMiddleware,
-        ];
     }
 }

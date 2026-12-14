@@ -13,8 +13,6 @@ use function is_subclass_of;
 
 final readonly class ClassEligibilityValidator
 {
-    public function __construct(private bool $allowNonPsr15MethodRoutes = false) {}
-
     public function assertClassExists(string $className, int|string $index): void
     {
         if ('' === $className) {
@@ -26,12 +24,8 @@ final readonly class ClassEligibilityValidator
         }
     }
 
-    public function assertMiddlewareClass(string $className, bool $hasMethodRoutes): void
+    public function assertMiddlewareClass(string $className): void
     {
-        if ($hasMethodRoutes && $this->allowNonPsr15MethodRoutes) {
-            return;
-        }
-
         if (
             ! is_subclass_of($className, MiddlewareInterface::class)
             && ! is_subclass_of($className, RequestHandlerInterface::class)

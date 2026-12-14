@@ -577,63 +577,6 @@ final class AttributeRouteProviderTest extends TestCase
         $provider->registerRoutes($collector);
     }
 
-    public function testInvokesPublicMethodOnPlainServiceClass(): void
-    {
-        $container       = $this->createMock(ContainerInterface::class);
-        $extractor       = $this->createMock(AttributeRouteExtractorInterface::class);
-        $collector       = $this->createMock(RouteCollectorInterface::class);
-        $request         = $this->createStub(ServerRequestInterface::class);
-        $response        = $this->createStub(ResponseInterface::class);
-        $fallbackHandler = new class implements RequestHandlerInterface {
-            public function handle(ServerRequestInterface $request): ResponseInterface
-            {
-                throw new RuntimeException('Pipeline should not delegate in this test.');
-            }
-        };
-        $service = new readonly class($response) {
-            public function __construct(private ResponseInterface $response) {}
-
-            public function index(ServerRequestInterface $request): ResponseInterface
-            {
-                return $this->response;
-            }
-        };
-
-        $extractor
-            ->expects(self::once())
-            ->method('extract')
-            ->with([TestRequestHandler::class])
-            ->willReturn([
-                new RouteDefinition('/callable', ['GET'], 'callable.service', 'index', [], 'callable.route'),
-            ])
-        ;
-
-        $container
-            ->expects(self::once())
-            ->method('get')
-            ->with('callable.service')
-            ->willReturn($service)
-        ;
-
-        $collector
-            ->expects(self::once())
-            ->method('route')
-            ->willReturnCallback(static function(
-                string $path,
-                MiddlewareInterface $middleware,
-                ?array $methods,
-                ?string $name
-            ) use ($request, $fallbackHandler, $response): Route {
-                self::assertSame($response, $middleware->process($request, $fallbackHandler));
-
-                return new Route('/callable', $middleware, ['GET'], 'callable.route');
-            })
-        ;
-
-        $provider = $this->createProvider($container, $extractor, [TestRequestHandler::class]);
-        $provider->registerRoutes($collector);
-    }
-
     public function testAppliesRouteDefaultsToRouteOptions(): void
     {
         $container       = $this->createStub(ContainerInterface::class);

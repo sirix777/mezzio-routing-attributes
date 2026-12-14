@@ -20,7 +20,6 @@ use Sirix\Mezzio\Routing\Attributes\Discovery\NullDiscoveredClassesResolver;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractor;
 use Sirix\Mezzio\Routing\Attributes\Extractor\ClassEligibilityValidator;
-use Sirix\Mezzio\Routing\Attributes\Extractor\MethodSignatureValidator;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteAttributeReader;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
@@ -46,9 +45,9 @@ final class EntrypointCacheTest extends TestCase
     {
         $file      = sys_get_temp_dir() . '/entrypoint-' . uniqid('', true) . '.php';
         $extractor = new AttributeRouteExtractor(
-            new ClassEligibilityValidator(false),
+            new ClassEligibilityValidator(),
             new RouteAttributeReader(),
-            new RouteDefinitionBuilder(new RouteAttributeReader(), new MethodSignatureValidator(), new RouteDataNormalizer())
+            new RouteDefinitionBuilder(new RouteAttributeReader(), new RouteDataNormalizer())
         );
         $cache = $cached
             ? new CompiledRouteRegistrarCache($file, new RouteCacheGenerator(), new RouteCacheStorage(), new RouteCacheLoader())

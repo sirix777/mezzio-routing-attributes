@@ -17,7 +17,6 @@ use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractor;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\Extractor\ClassEligibilityValidator;
-use Sirix\Mezzio\Routing\Attributes\Extractor\MethodSignatureValidator;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteAttributeReader;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
@@ -123,11 +122,10 @@ function createBenchmarkExtractor(): AttributeRouteExtractor
     $attributeReader = new RouteAttributeReader();
 
     return new AttributeRouteExtractor(
-        new ClassEligibilityValidator(false),
+        new ClassEligibilityValidator(),
         $attributeReader,
         new RouteDefinitionBuilder(
             $attributeReader,
-            new MethodSignatureValidator(),
             new RouteDataNormalizer()
         )
     );

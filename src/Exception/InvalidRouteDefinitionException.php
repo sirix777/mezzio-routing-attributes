@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Sirix\Mezzio\Routing\Attributes\Exception;
 
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Server\RequestHandlerInterface;
-
 use function sprintf;
 
 final class InvalidRouteDefinitionException extends InvalidConfigurationException
@@ -80,58 +76,6 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
             . ' attribute to a PSR-15 handler or middleware class; see "Upgrading to 2.0" in the README.',
             $className,
             $methodName
-        ));
-    }
-
-    public static function nonPublicMethod(string $className, string $methodName): self
-    {
-        return new self(sprintf(
-            'Route method "%s::%s" must be public.',
-            $className,
-            $methodName
-        ));
-    }
-
-    public static function invalidMethodSignature(string $className, string $methodName): self
-    {
-        return new self(sprintf(
-            'Route method "%s::%s" must accept a request argument (%s), optionally followed by a handler argument, '
-            . 'or be variadic-compatible with both arguments.',
-            $className,
-            $methodName,
-            ServerRequestInterface::class
-        ));
-    }
-
-    public static function invalidMethodParameterType(string $className, string $methodName, string $parameterName): self
-    {
-        return new self(sprintf(
-            'Route method "%s::%s" has incompatible first parameter "$%s"; it must accept %s.',
-            $className,
-            $methodName,
-            $parameterName,
-            ServerRequestInterface::class
-        ));
-    }
-
-    public static function invalidMethodHandlerParameterType(string $className, string $methodName, string $parameterName): self
-    {
-        return new self(sprintf(
-            'Route method "%s::%s" has incompatible handler parameter "$%s"; the second argument or variadic capture must accept %s.',
-            $className,
-            $methodName,
-            $parameterName,
-            RequestHandlerInterface::class
-        ));
-    }
-
-    public static function invalidMethodReturnType(string $className, string $methodName): self
-    {
-        return new self(sprintf(
-            'Route method "%s::%s" must declare %s-compatible return type (or no declared return type).',
-            $className,
-            $methodName,
-            ResponseInterface::class
         ));
     }
 }

@@ -30,7 +30,7 @@ final class DiscoveryClassMapResolverFactory
             new DiscoveryFileInventory($config->discoveryPaths),
             new PhpClassNameParser(),
             new Psr4ClassNameResolver($config->discoveryPsr4Mappings),
-            new RoutableClassFilter('callable' === $config->handlersMode)
+            new RoutableClassFilter()
         );
     }
 }

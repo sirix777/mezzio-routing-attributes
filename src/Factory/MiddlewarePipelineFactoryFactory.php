@@ -14,7 +14,7 @@ final class MiddlewarePipelineFactoryFactory
     {
         return new MiddlewarePipelineFactory(
             $container,
-            $container->get(ServiceMiddlewareResolver::class)
+            new ServiceMiddlewareResolver()
         );
     }
 }

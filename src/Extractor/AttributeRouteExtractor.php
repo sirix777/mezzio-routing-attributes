@@ -37,7 +37,7 @@ final readonly class AttributeRouteExtractor implements AttributeRouteExtractorI
                 }
             }
 
-            $this->classEligibilityValidator->assertMiddlewareClass($className, false);
+            $this->classEligibilityValidator->assertMiddlewareClass($className);
 
             foreach ($this->routeDefinitionBuilder->buildForClass($reflection, $className) as $route) {
                 $routes[] = $route;

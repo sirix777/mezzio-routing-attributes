@@ -19,7 +19,6 @@ use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CountingAttributeModif
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\DuplicateOrdinaryModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\DuplicateSpecificationUniqueMiddlewareHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\InheritedMethodRouteHandler;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\LegacyDefaultsAggregatingModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MethodRouteOnPsr15Handler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MethodRouteWithClassModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MultipleAggregatingModifierHandler;
@@ -27,11 +26,13 @@ use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\NotMiddleware;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\NumericUniqueMiddlewareKeyHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\PingHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\PingRequestHandler;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\PlainClassWithMethodRoute;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\RepeatableClassRouteWithClassModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\RouteOnHandleMethodHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\StackedHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\StackFirstMiddleware;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\StackSecondMiddleware;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\UntrimmedMiddlewareHandler;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\AttributeRouteExtractorBuilder;
 
 final class AttributeRouteExtractorTest extends TestCase
@@ -77,9 +78,32 @@ final class AttributeRouteExtractorTest extends TestCase
     public function testRejectsInheritedMethodRouteAttribute(): void
     {
         $this->expectException(InvalidRouteDefinitionException::class);
-        $this->expectExceptionMessage('class-level routes only');
+        $this->expectExceptionMessage('InheritedMethodRouteParent::list');
 
         AttributeRouteExtractorBuilder::create()->extract([InheritedMethodRouteHandler::class]);
+    }
+
+    public function testInheritedMethodRouteMessagePointsToUpgradeGuide(): void
+    {
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage('Upgrading to 2.0');
+
+        AttributeRouteExtractorBuilder::create()->extract([InheritedMethodRouteHandler::class]);
+    }
+
+    public function testRejectsMethodRouteOnClassThatIsNotPsr15BeforeNotMiddlewareCheck(): void
+    {
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage(PlainClassWithMethodRoute::class . '::list');
+
+        AttributeRouteExtractorBuilder::create()->extract([PlainClassWithMethodRoute::class]);
+    }
+
+    public function testTrimsClassRouteMiddleware(): void
+    {
+        $routes = AttributeRouteExtractorBuilder::create()->extract([UntrimmedMiddlewareHandler::class]);
+
+        self::assertSame(['x'], $routes[0]->middlewareServices);
     }
 
     public function testThrowsForNonExistentClass(): void
@@ -217,15 +241,6 @@ final class AttributeRouteExtractorTest extends TestCase
         ], $routes[0]->middlewareServices);
         self::assertSame([
             'mappings' => ['query', 'body', 'headers'],
-        ], $routes[0]->defaults);
-    }
-
-    public function testAggregatingModifierIgnoresLegacyDefaultsBeforeMerging(): void
-    {
-        $routes = AttributeRouteExtractorBuilder::create()->extract([LegacyDefaultsAggregatingModifierHandler::class]);
-
-        self::assertSame([
-            'mappings' => ['query', 'body'],
         ], $routes[0]->defaults);
     }
 

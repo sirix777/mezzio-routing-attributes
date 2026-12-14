@@ -33,7 +33,6 @@ use Sirix\Mezzio\Routing\Attributes\Factory\DuplicateRouteResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\MiddlewarePipelineFactoryFactory;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteCollectorDelegator;
-use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 
 class ConfigProviderTest extends TestCase
 {
@@ -76,10 +75,7 @@ class ConfigProviderTest extends TestCase
             CompiledRouteRegistrarCacheFactory::class,
             $dependencies['factories'][RouteRegistrarCacheInterface::class]
         );
-        self::assertSame(
-            ServiceMiddlewareResolver::class,
-            $dependencies['invokables'][ServiceMiddlewareResolver::class]
-        );
+        self::assertArrayNotHasKey('invokables', $dependencies);
         self::assertSame([RouteCollectorDelegator::class], $dependencies['delegators'][RouteCollector::class]);
 
         $consoleDependencies = (new ConfigProvider(new ConsoleRegistrationPolicy(true, false)))->getDependencies();
@@ -102,10 +98,6 @@ class ConfigProviderTest extends TestCase
             ],
         ]);
 
-        self::assertInstanceOf(
-            ServiceMiddlewareResolver::class,
-            $serviceManager->get(ServiceMiddlewareResolver::class)
-        );
         self::assertSame(
             $serviceManager->get(RoutingAttributesConfig::class),
             $serviceManager->get(RoutingAttributesConfig::class)

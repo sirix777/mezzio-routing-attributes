@@ -6,12 +6,9 @@ namespace Sirix\Mezzio\Routing\Attributes;
 
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use ReflectionMethod;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidServiceDefinitionException;
 
 use function get_debug_type;
-use function is_object;
-use function method_exists;
 
 final class ServiceMiddlewareResolver
 {
@@ -25,24 +22,6 @@ final class ServiceMiddlewareResolver
             return new RequestHandlerMiddleware($service);
         }
 
-        return $this->createMethodMiddleware($serviceName, $service, $methodName);
-    }
-
-    private function createMethodMiddleware(string $serviceName, mixed $service, string $methodName): MiddlewareInterface
-    {
-        if (! is_object($service)) {
-            throw InvalidServiceDefinitionException::invalidMiddlewareServiceType($serviceName, get_debug_type($service));
-        }
-
-        if (! method_exists($service, $methodName)) {
-            throw InvalidServiceDefinitionException::missingMethod($serviceName, $methodName);
-        }
-
-        $reflection = new ReflectionMethod($service, $methodName);
-        if (! $reflection->isPublic()) {
-            throw InvalidServiceDefinitionException::nonPublicMethod($service::class, $methodName);
-        }
-
-        return new MethodInvokerMiddleware($service, $methodName);
+        throw InvalidServiceDefinitionException::invalidMiddlewareServiceType($serviceName, get_debug_type($service));
     }
 }

@@ -15,13 +15,11 @@ final class AttributeRouteExtractorFactory
         $reader     = new RouteAttributeReader();
 
         return new AttributeRouteExtractor(
-            new ClassEligibilityValidator('callable' === $config->handlersMode),
+            new ClassEligibilityValidator(),
             $reader,
             new RouteDefinitionBuilder(
                 $reader,
-                new MethodSignatureValidator(),
                 new RouteDataNormalizer(),
-                null,
                 $config->modifierPriorities
             )
         );

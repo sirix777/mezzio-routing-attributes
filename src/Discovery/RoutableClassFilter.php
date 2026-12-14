@@ -6,16 +6,12 @@ namespace Sirix\Mezzio\Routing\Attributes\Discovery;
 
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
-use ReflectionAttribute;
 use ReflectionClass;
-use Sirix\Mezzio\Routing\Attributes\Attribute\Route;
 
 use function class_exists;
 
 final readonly class RoutableClassFilter
 {
-    public function __construct(private bool $allowMethodRouteClasses = false) {}
-
     /**
      * @param list<non-empty-string> $classes
      *
@@ -36,12 +32,6 @@ final readonly class RoutableClassFilter
 
             if ($this->isPsr15Class($reflection)) {
                 $result[] = $className;
-
-                continue;
-            }
-
-            if ($this->allowMethodRouteClasses && $this->hasMethodRouteAttribute($reflection)) {
-                $result[] = $className;
             }
         }
 
@@ -55,19 +45,5 @@ final readonly class RoutableClassFilter
     {
         return $reflection->implementsInterface(MiddlewareInterface::class)
             || $reflection->implementsInterface(RequestHandlerInterface::class);
-    }
-
-    /**
-     * @param ReflectionClass<object> $reflection
-     */
-    private function hasMethodRouteAttribute(ReflectionClass $reflection): bool
-    {
-        foreach ($reflection->getMethods() as $method) {
-            if ([] !== $method->getAttributes(Route::class, ReflectionAttribute::IS_INSTANCEOF)) {
-                return true;
-            }
-        }
-
-        return false;
     }
 }
