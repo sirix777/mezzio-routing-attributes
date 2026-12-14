@@ -19,6 +19,7 @@ use function array_fill;
 use function array_intersect_key;
 use function count;
 use function is_string;
+use function strcasecmp;
 use function trim;
 use function usort;
 
@@ -53,6 +54,14 @@ final readonly class RouteDefinitionBuilder
 
         // A class-level route is served by its handler method, so that method's modifiers apply after the class ones.
         $handlerMethod = $this->routeDataNormalizer->resolveClassHandlerMethod($classReflection);
+        // Modifiers apply from the class and the handler method only; anywhere else they would be dropped silently.
+        foreach ($classReflection->getMethods() as $method) {
+            if (0 !== strcasecmp($method->getName(), $handlerMethod)
+                && [] !== $method->getAttributes(RouteAttributeModifierInterface::class, ReflectionAttribute::IS_INSTANCEOF)) {
+                throw InvalidRouteDefinitionException::modifierOnNonHandlerMethod($method->class, $method->getName(), $handlerMethod);
+            }
+        }
+
         $modifiers     = $this->collectModifiers($classReflection, $className);
         // buildForClass() is public, so a direct caller may pass a class without the handler method.
         if ($classReflection->hasMethod($handlerMethod)) {

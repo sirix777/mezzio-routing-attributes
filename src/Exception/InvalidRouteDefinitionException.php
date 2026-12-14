@@ -102,4 +102,19 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
             $methodName
         ));
     }
+
+    /**
+     * @internal
+     */
+    public static function modifierOnNonHandlerMethod(string $className, string $methodName, string $handlerMethod): self
+    {
+        return new self(sprintf(
+            'Route modifier attribute on method "%s::%s" is not supported: modifiers apply only on the route class and its'
+            . ' handler method %s(). Move the attribute to the class or to %s().',
+            $className,
+            $methodName,
+            $handlerMethod,
+            $handlerMethod
+        ));
+    }
 }

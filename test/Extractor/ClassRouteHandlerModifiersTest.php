@@ -21,6 +21,8 @@ use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingUniqueMiddl
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\HandleModifierClassRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\InheritedHandleClassRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MiddlewareModifierB;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MixedCaseHandleModifierHandler;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ModifierOnHelperMethodHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\OverriddenHandleClassRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ProcessModifierClassRouteMiddleware;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\UniqueMiddlewareClassRouteHandler;
@@ -45,9 +47,29 @@ final class ClassRouteHandlerModifiersTest extends TestCase
     }
 
     #[Test]
-    public function bothInterfacesUseHandleModifiersOnly(): void
+    public function bothInterfacesRejectProcessModifiers(): void
     {
-        self::assertSame(['handle.mw'], $this->route(BothInterfacesClassRouteHandler::class)->middlewareServices);
+        // handle() serves the route, so a modifier on process() would be silently dropped.
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage(BothInterfacesClassRouteHandler::class . '::process');
+
+        $this->route(BothInterfacesClassRouteHandler::class);
+    }
+
+    #[Test]
+    public function handlerMethodNameIsCaseInsensitive(): void
+    {
+        self::assertSame(['handle.mw'], $this->route(MixedCaseHandleModifierHandler::class)->middlewareServices);
+    }
+
+    #[Test]
+    public function modifierOnNonHandlerMethodFails(): void
+    {
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage(ModifierOnHelperMethodHandler::class . '::helper');
+        $this->expectExceptionMessage('handle()');
+
+        $this->route(ModifierOnHelperMethodHandler::class);
     }
 
     #[Test]
