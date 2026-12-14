@@ -432,12 +432,12 @@ final class RoutingAttributesConfigTest extends TestCase
     {
         $config = RoutingAttributesConfig::fromRootConfig($this->psr4Config([
             'App\\' => 'src/',
-            'Lib'   => 'lib',
+            'Lib'   => 'src/lib',
         ]));
 
         self::assertSame([
             'App\\' => 'src/',
-            'Lib'   => 'lib',
+            'Lib'   => 'src/lib',
         ], $config->discoveryPsr4Mappings);
     }
 
@@ -451,6 +451,69 @@ final class RoutingAttributesConfigTest extends TestCase
             'App\\' => 'src/',
             'Other' => 'src',
         ]));
+    }
+
+    #[DataProvider('mappingsOutsideDiscoveryPaths')]
+    public function testMappingPathOutsideDiscoveryPathsThrows(string $namespace, string $path): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('"' . $path . '"');
+        $this->expectExceptionMessage('routing_attributes.discovery.paths');
+        RoutingAttributesConfig::fromRootConfig($this->psr4Config([
+            $namespace => $path,
+        ]));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function mappingsOutsideDiscoveryPaths(): iterable
+    {
+        yield '1.x mapping whose key is a valid namespace' => ['src', 'App'];
+
+        yield 'same directory written differently' => ['App', './src'];
+
+        yield 'sibling sharing a name prefix' => ['App', 'src2'];
+    }
+
+    public function testMappingPathMayContainDiscoveryPath(): void
+    {
+        $config = RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'discovery' => [
+                    'enabled'  => true,
+                    'paths'    => ['src/Module/Rest/src/Handler/'],
+                    'strategy' => 'psr4',
+                    'psr4'     => [
+                        'mappings' => [
+                            'Rest' => 'src/Module/Rest/src',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        self::assertSame([
+            'Rest' => 'src/Module/Rest/src',
+        ], $config->discoveryPsr4Mappings);
+    }
+
+    public function testTokenStrategyDoesNotCheckMappingPaths(): void
+    {
+        $config = RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'discovery' => [
+                    'enabled'  => true,
+                    'paths'    => ['src'],
+                    'strategy' => 'token',
+                    'psr4'     => [
+                        'mappings' => [
+                            'App' => 'lib',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        self::assertSame('token', $config->discoveryStrategy);
     }
 
     #[DataProvider('invalidlyTypedConfigurations')]

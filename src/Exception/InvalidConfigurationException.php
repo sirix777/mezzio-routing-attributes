@@ -328,6 +328,18 @@ class InvalidConfigurationException extends InvalidArgumentException
     /**
      * @internal
      */
+    public static function discoveryPsr4MappingOutsideDiscoveryPaths(string $namespace, string $path): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.discovery.psr4.mappings" maps namespace "%s" to path "%s", which is neither inside nor around any of "routing_attributes.discovery.paths", so it can never match. Write both in the same form (paths are compared as written); if this is a 1.x "path" => "namespace" entry, swap key and value.',
+            $namespace,
+            $path
+        ));
+    }
+
+    /**
+     * @internal
+     */
     public static function duplicateDiscoveryPsr4MappingPath(string $first, string $second, string $path): self
     {
         return new self(sprintf(

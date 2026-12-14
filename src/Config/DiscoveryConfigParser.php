@@ -15,6 +15,7 @@ use function is_string;
 use function preg_match;
 use function rtrim;
 use function str_replace;
+use function str_starts_with;
 use function trim;
 
 /**
@@ -113,6 +114,10 @@ final readonly class DiscoveryConfigParser
             if (RoutingAttributesConfig::DISCOVERY_STRATEGY_PSR4 === $discoveryStrategy && [] === $normalizedDiscoveryPsr4Mappings) {
                 throw InvalidConfigurationException::missingDiscoveryPsr4Mappings();
             }
+
+            if (RoutingAttributesConfig::DISCOVERY_STRATEGY_PSR4 === $discoveryStrategy) {
+                $this->assertMappingsOverlapDiscoveryPaths($seenPaths, $normalizedDiscoveryPaths);
+            }
         }
 
         return [
@@ -121,5 +126,26 @@ final readonly class DiscoveryConfigParser
             'strategy'            => $discoveryStrategy,
             'psr4Mappings'        => $normalizedDiscoveryPsr4Mappings,
         ];
+    }
+
+    /**
+     * Paths are compared as written, like discovered files, so a mapping that shares no directory with
+     * discovery.paths can never match: typically a 1.x "path => namespace" entry or "./src" against "src".
+     *
+     * @param array<string, string> $mappingPaths   normalized path => namespace
+     * @param list<string>          $discoveryPaths
+     */
+    private function assertMappingsOverlapDiscoveryPaths(array $mappingPaths, array $discoveryPaths): void
+    {
+        foreach ($mappingPaths as $mappingPath => $namespace) {
+            foreach ($discoveryPaths as $discoveryPath) {
+                $discoveryPath = rtrim(str_replace('\\', '/', trim($discoveryPath)), '/');
+                if (str_starts_with($mappingPath . '/', $discoveryPath . '/') || str_starts_with($discoveryPath . '/', $mappingPath . '/')) {
+                    continue 2;
+                }
+            }
+
+            throw InvalidConfigurationException::discoveryPsr4MappingOutsideDiscoveryPaths((string) $namespace, (string) $mappingPath);
+        }
     }
 }
