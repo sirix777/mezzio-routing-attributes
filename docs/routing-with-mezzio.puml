@@ -30,10 +30,10 @@ alt cache file exists, is valid, and fingerprint matches
     Pipeline --> Cache : prepared middleware pipelines
     Cache -> Collector : register prepared routes
 else cache miss / disabled / invalid
-    Provider -> Resolver : resolve(configured classes)
-    Resolver -> Resolver : add discovered classes (if enabled)
+    Provider -> Resolver : resolve()
+    Resolver -> Resolver : configured classes + discovered PSR-15 classes (if enabled)
     Resolver -> Extractor : extract(classes)
-    Extractor -> Extractor : read #[Route]/#[Get]/...\nbuild RouteDefinition objects
+    Extractor -> Extractor : read class-level #[Route]/#[Get]/...\n(a route attribute on a method fails)\nbuild RouteDefinition objects
     Extractor --> Resolver : route definitions
     Resolver --> Provider : de-duplicated route definitions
     Provider -> Cache : save(route definitions) [best effort]
@@ -58,7 +58,7 @@ App -> Pipeline : process(request, next handler)
 loop each attribute middleware, then handler
     Pipeline -> Container : get(service) on first execution
     Container --> Pipeline : service instance
-    Pipeline -> Handler : process(request, next)\nor handle(request) / configured method
+    Pipeline -> Handler : process(request, next)\nor handle(request)
     Handler --> Pipeline : response
 end
 Pipeline --> App : response
@@ -66,7 +66,7 @@ App --> Client : HTTP response
 
 note over Pipeline, Handler
   LazyServiceMiddleware resolves each service from the PSR-11 container.
-  A PSR-15 middleware calls process(); a request handler is adapted to middleware;
-  callable-mode method routes use MethodInvokerMiddleware.
+  A PSR-15 middleware calls process(); a request handler is adapted to middleware.
+  Routes are declared on PSR-15 classes only.
 end note
 @enduml
