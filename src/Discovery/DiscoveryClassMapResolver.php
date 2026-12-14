@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Sirix\Mezzio\Routing\Attributes\Discovery;
 
 use function array_keys;
+use function in_array;
 use function sort;
 
 /**
@@ -56,6 +57,7 @@ final readonly class DiscoveryClassMapResolver implements DiscoveredClassesResol
         $className = $this->psr4ClassNameResolver->resolve($file);
 
         // A file outside every mapping is not a PSR-4 class; there is no token fallback.
-        return null === $className ? [] : [$className];
+        // The parser check keeps class_exists() from autoloading (including) a file that declares no such class.
+        return null !== $className && in_array($className, $this->classNameParser->parse($file), true) ? [$className] : [];
     }
 }

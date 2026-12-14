@@ -158,6 +158,18 @@ final class DiscoveryClassMapResolverTest extends TestCase
         self::assertContains(self::NS . '\ModA\AHandler', $psr4);
     }
 
+    public function testPsr4DoesNotIncludeNonClassFiles(): void
+    {
+        // ModB/src/bootstrap.php maps to a valid class name but declares no class and throws when included.
+        $fixture = __DIR__ . '/Fixture/Psr4Modules';
+
+        $psr4 = $this->createResolver('psr4', [
+            self::NS . '\ModB' => $fixture . '/ModB/src',
+        ], [$fixture . '/ModB/src'])->resolve();
+
+        self::assertSame([self::NS . '\ModB\BHandler'], $psr4);
+    }
+
     /**
      * @param 'psr4'|'token'                            $strategy
      * @param array<non-empty-string, non-empty-string> $psr4Mappings
