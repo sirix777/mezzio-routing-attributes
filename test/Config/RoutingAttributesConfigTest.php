@@ -397,6 +397,62 @@ final class RoutingAttributesConfigTest extends TestCase
         ]];
     }
 
+    public function testShippedConfigTemplateIsValid(): void
+    {
+        $root = require __DIR__ . '/../../config/autoload/routing-attributes.global.php';
+
+        $config = RoutingAttributesConfig::fromRootConfig($root);
+
+        self::assertFalse($config->discoveryEnabled);
+    }
+
+    #[DataProvider('oldOrientationMappings')]
+    public function testOldMappingOrientationThrowsWithHint(string $key, string $value): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('"' . $key . '"');
+        $this->expectExceptionMessage('namespace => path');
+        $this->expectExceptionMessage('swap');
+        RoutingAttributesConfig::fromRootConfig($this->psr4Config([
+            $key => $value,
+        ]));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function oldOrientationMappings(): iterable
+    {
+        yield 'relative path key' => ['src/Foo', 'App\Foo'];
+
+        yield 'absolute path key' => ['/abs/src', 'App'];
+
+        yield 'dot path key' => ['./src', 'App'];
+    }
+
+    public function testValidMappingsPass(): void
+    {
+        $config = RoutingAttributesConfig::fromRootConfig($this->psr4Config([
+            'App\\' => 'src/',
+            'Lib'   => 'lib',
+        ]));
+
+        self::assertSame([
+            'App\\' => 'src/',
+            'Lib'   => 'lib',
+        ], $config->discoveryPsr4Mappings);
+    }
+
+    public function testTwoNamespacesOnSamePathThrow(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('"App\"');
+        $this->expectExceptionMessage('"Other"');
+        $this->expectExceptionMessage('"src"');
+        RoutingAttributesConfig::fromRootConfig($this->psr4Config([
+            'App\\' => 'src/',
+            'Other' => 'src',
+        ]));
+    }
+
     #[DataProvider('invalidlyTypedConfigurations')]
     public function testRejectsInvalidlyTypedConfigurationKeys(mixed $routingAttributes, string $message): void
     {
@@ -703,6 +759,28 @@ final class RoutingAttributesConfigTest extends TestCase
                 'write_on_miss' => false,
             ])->cacheFingerprint()
         );
+    }
+
+    /**
+     * @param array<string, string> $mappings
+     *
+     * @return array<string, mixed>
+     */
+    private function psr4Config(array $mappings): array
+    {
+        return [
+            'routing_attributes' => [
+                'classes'   => [],
+                'discovery' => [
+                    'enabled'  => true,
+                    'paths'    => ['src'],
+                    'strategy' => 'psr4',
+                    'psr4'     => [
+                        'mappings' => $mappings,
+                    ],
+                ],
+            ],
+        ];
     }
 
     /**

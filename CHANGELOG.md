@@ -20,7 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- `discovery.psr4.mappings` is read as `namespace => path`, as in Composer `autoload.psr-4` (the previous orientation was reversed); a trailing `\` on the namespace and a trailing `/` on the path are accepted. Files under `discovery.paths` that no mapping covers are skipped instead of falling back to token scanning. Write `discovery.paths` and mapping paths in the same form (`./src` and `src` never match); relative paths are relative to the working directory. An invalid mapping entry throws `InvalidConfigurationException`.
+- `discovery.psr4.mappings` is read as `namespace => path`, as in Composer `autoload.psr-4` (the previous orientation was reversed); a trailing `\` on the namespace and a trailing `/` on the path are accepted. Files under `discovery.paths` that no mapping covers are skipped instead of falling back to token scanning. Write `discovery.paths` and mapping paths in the same form (`./src` and `src` never match); relative paths are relative to the working directory. An invalid mapping entry throws `InvalidConfigurationException`, including a key that is not a valid namespace (a 1.x `path => namespace` entry; swap key and value) and two namespaces mapped to the same path.
 - `ServiceMiddlewareResolver` is no longer a container service.
 - Discovery keeps non-abstract PSR-15 classes only.
 - `routing-attributes:routes:list` loads `config/routes.php` relative to the working directory when no mezzio-tooling config loader exists (documented).

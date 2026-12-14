@@ -12,6 +12,9 @@ use function in_array;
 use function is_array;
 use function is_bool;
 use function is_string;
+use function preg_match;
+use function rtrim;
+use function str_replace;
 use function trim;
 
 /**
@@ -83,6 +86,7 @@ final readonly class DiscoveryConfigParser
                 throw InvalidConfigurationException::invalidDiscoveryPsr4MappingsType($mappings);
             }
 
+            $seenPaths = [];
             foreach ($mappings as $namespace => $path) {
                 if (! is_string($namespace) || '' === trim($namespace, '\\')) {
                     throw InvalidConfigurationException::invalidDiscoveryPsr4MappingNamespace($namespace);
@@ -92,6 +96,17 @@ final readonly class DiscoveryConfigParser
                     throw InvalidConfigurationException::invalidDiscoveryPsr4MappingPath($path);
                 }
 
+                // Same identifier rules as Psr4ClassNameResolver::isValidClassName().
+                if (1 !== preg_match('/^[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*(?:\\\[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*)*$/', trim($namespace, '\\'))) {
+                    throw InvalidConfigurationException::invalidDiscoveryPsr4MappingNamespaceFormat($namespace);
+                }
+
+                $normalizedPath = rtrim(str_replace('\\', '/', trim($path)), '/');
+                if (isset($seenPaths[$normalizedPath])) {
+                    throw InvalidConfigurationException::duplicateDiscoveryPsr4MappingPath($seenPaths[$normalizedPath], $namespace, $normalizedPath);
+                }
+
+                $seenPaths[$normalizedPath]                  = $namespace;
                 $normalizedDiscoveryPsr4Mappings[$namespace] = $path;
             }
 

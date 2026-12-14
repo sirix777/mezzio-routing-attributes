@@ -317,6 +317,30 @@ class InvalidConfigurationException extends InvalidArgumentException
     /**
      * @internal
      */
+    public static function invalidDiscoveryPsr4MappingNamespaceFormat(string $namespace): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.discovery.psr4.mappings" has key "%s", which is not a valid PHP namespace. Since 2.0 mappings are "namespace" => "path" (Composer autoload.psr-4 orientation); if this is a 1.x "path" => "namespace" entry, swap key and value.',
+            $namespace
+        ));
+    }
+
+    /**
+     * @internal
+     */
+    public static function duplicateDiscoveryPsr4MappingPath(string $first, string $second, string $path): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.discovery.psr4.mappings" maps both namespace "%s" and namespace "%s" to path "%s"; each path may be mapped by only one namespace.',
+            $first,
+            $second,
+            $path
+        ));
+    }
+
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPathEntry(int|string $index, mixed $path): self
     {
         return new self(sprintf(
