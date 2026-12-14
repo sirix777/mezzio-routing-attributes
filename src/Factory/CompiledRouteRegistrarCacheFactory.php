@@ -16,6 +16,9 @@ use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 use Sirix\Mezzio\Routing\Attributes\CompiledRouteRegistrarCache;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 
+/**
+ * @internal
+ */
 final class CompiledRouteRegistrarCacheFactory
 {
     /**

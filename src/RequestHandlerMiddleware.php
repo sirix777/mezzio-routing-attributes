@@ -9,6 +9,9 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\MiddlewareInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 
+/**
+ * @internal
+ */
 final readonly class RequestHandlerMiddleware implements MiddlewareInterface
 {
     public function __construct(private RequestHandlerInterface $handler) {}

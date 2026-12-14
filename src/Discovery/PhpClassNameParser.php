@@ -21,6 +21,9 @@ use function file_get_contents;
 use function is_array;
 use function token_get_all;
 
+/**
+ * @internal
+ */
 final class PhpClassNameParser
 {
     /**

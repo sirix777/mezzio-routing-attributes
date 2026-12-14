@@ -10,6 +10,9 @@ use ReflectionClass;
 
 use function class_exists;
 
+/**
+ * @internal
+ */
 final readonly class RoutableClassFilter
 {
     /**

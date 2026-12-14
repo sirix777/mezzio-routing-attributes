@@ -9,6 +9,9 @@ use ReflectionClass;
 use ReflectionMethod;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Route;
 
+/**
+ * @internal
+ */
 final class RouteAttributeReader
 {
     /**

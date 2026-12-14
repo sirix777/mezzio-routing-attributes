@@ -20,6 +20,9 @@ use function ltrim;
 use function serialize;
 
 /** @internal */
+/**
+ * @internal
+ */
 final readonly class RoutingAttributesConfig
 {
     public const string DUPLICATE_STRATEGY_THROW                   = DuplicateRouteResolver::STRATEGY_THROW;

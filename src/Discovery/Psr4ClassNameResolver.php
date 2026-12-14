@@ -17,6 +17,9 @@ use function substr;
 use function trim;
 use function uksort;
 
+/**
+ * @internal
+ */
 final class Psr4ClassNameResolver
 {
     /** @var array<non-empty-string, non-empty-string> */

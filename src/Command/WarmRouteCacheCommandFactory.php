@@ -10,6 +10,9 @@ use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 use Sirix\Mezzio\Routing\Attributes\RouteCacheWarmer;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 
+/**
+ * @internal
+ */
 final class WarmRouteCacheCommandFactory
 {
     public function __invoke(ContainerInterface $container): WarmRouteCacheCommand

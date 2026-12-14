@@ -11,6 +11,9 @@ use SplFileInfo;
 use function is_dir;
 use function str_ends_with;
 
+/**
+ * @internal
+ */
 final readonly class DiscoveryFileInventory
 {
     /**

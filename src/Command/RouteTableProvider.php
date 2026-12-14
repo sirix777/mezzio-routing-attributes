@@ -8,6 +8,9 @@ use Closure;
 use Mezzio\Router\Route;
 use Mezzio\Router\RouteCollectorInterface;
 
+/**
+ * @internal
+ */
 final readonly class RouteTableProvider
 {
     /** @param null|Closure(): void $loadRouteConfig */

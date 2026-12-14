@@ -10,6 +10,9 @@ use function array_values;
 use function is_array;
 use function is_string;
 
+/**
+ * @internal
+ */
 final readonly class ClassesConfigParser
 {
     /**

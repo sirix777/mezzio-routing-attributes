@@ -8,6 +8,9 @@ use function sprintf;
 
 final class DuplicateRouteDefinitionException extends InvalidConfigurationException
 {
+    /**
+     * @internal
+     */
     public static function duplicateName(string $routeName): self
     {
         return new self(sprintf(
@@ -16,6 +19,9 @@ final class DuplicateRouteDefinitionException extends InvalidConfigurationExcept
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function duplicatePathAndMethods(string $path, string $methods): self
     {
         return new self(sprintf(

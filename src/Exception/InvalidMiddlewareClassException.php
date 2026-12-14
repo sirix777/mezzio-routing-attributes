@@ -12,6 +12,9 @@ use function sprintf;
 
 final class InvalidMiddlewareClassException extends InvalidConfigurationException
 {
+    /**
+     * @internal
+     */
     public static function invalidClassEntry(int|string $index, mixed $className): self
     {
         return new self(sprintf(
@@ -21,6 +24,9 @@ final class InvalidMiddlewareClassException extends InvalidConfigurationExceptio
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function nonExistent(string $className): self
     {
         return new self(sprintf(
@@ -29,6 +35,9 @@ final class InvalidMiddlewareClassException extends InvalidConfigurationExceptio
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function notMiddleware(string $className): self
     {
         return new self(sprintf(

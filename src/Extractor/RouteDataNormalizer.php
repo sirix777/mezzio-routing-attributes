@@ -15,6 +15,9 @@ use function get_debug_type;
 use function is_string;
 use function trim;
 
+/**
+ * @internal
+ */
 final readonly class RouteDataNormalizer
 {
     /**

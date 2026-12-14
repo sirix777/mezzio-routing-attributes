@@ -12,6 +12,9 @@ use function sprintf;
 
 final class InvalidServiceDefinitionException extends InvalidConfigurationException
 {
+    /**
+     * @internal
+     */
     public static function invalidMiddlewareServiceType(string $serviceName, string $actualType): self
     {
         return new self(sprintf(
@@ -23,6 +26,9 @@ final class InvalidServiceDefinitionException extends InvalidConfigurationExcept
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidMiddlewareFactoryServiceType(string $serviceName, string $actualType): self
     {
         return new self(sprintf(

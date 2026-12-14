@@ -7,6 +7,9 @@ namespace Sirix\Mezzio\Routing\Attributes\Cache;
 use Mezzio\Router\RouteCollectorInterface;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 
+/**
+ * @internal
+ */
 final readonly class NullRouteRegistrarCache implements RouteRegistrarCacheInterface
 {
     public function registerRoutes(RouteCollectorInterface $collector, MiddlewarePipelineFactory $pipelineFactory): bool

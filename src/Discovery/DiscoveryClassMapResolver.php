@@ -7,6 +7,9 @@ namespace Sirix\Mezzio\Routing\Attributes\Discovery;
 use function array_keys;
 use function sort;
 
+/**
+ * @internal
+ */
 final readonly class DiscoveryClassMapResolver implements DiscoveredClassesResolverInterface
 {
     /**

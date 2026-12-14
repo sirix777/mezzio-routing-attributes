@@ -15,6 +15,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use function json_encode;
 use function strtolower;
 
+/**
+ * @internal
+ */
 final class ListRoutesCommand extends Command
 {
     private const string HELP = <<<'EOT'

@@ -7,6 +7,9 @@ namespace Sirix\Mezzio\Routing\Attributes;
 use Mezzio\Router\RouteCollectorInterface;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 
+/**
+ * @internal
+ */
 final readonly class AttributeRouteProvider
 {
     public function __construct(

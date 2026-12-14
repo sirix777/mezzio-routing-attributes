@@ -8,6 +8,9 @@ use function sprintf;
 
 final class InvalidRouteDefinitionException extends InvalidConfigurationException
 {
+    /**
+     * @internal
+     */
     public static function emptyPath(string $className): self
     {
         return new self(sprintf(
@@ -16,6 +19,9 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function emptyName(string $className): self
     {
         return new self(sprintf(
@@ -24,6 +30,9 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidMethods(string $className): self
     {
         return new self(sprintf(
@@ -32,6 +41,9 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidMiddlewareServices(string $className): self
     {
         return new self(sprintf(
@@ -40,6 +52,9 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidUniqueMiddlewareKey(string $className): self
     {
         return new self(sprintf(
@@ -48,6 +63,9 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function conflictingUniqueMiddleware(string $className, string $key): self
     {
         return new self(sprintf(
@@ -57,6 +75,9 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function conflictingModifierDefault(string $className, string $key, string $firstModifier, string $secondModifier): self
     {
         return new self(sprintf(
@@ -69,6 +90,9 @@ final class InvalidRouteDefinitionException extends InvalidConfigurationExceptio
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function methodRouteNotSupported(string $className, string $methodName): self
     {
         return new self(sprintf(

@@ -11,6 +11,9 @@ use Sirix\Mezzio\Routing\Attributes\Exception\InvalidMiddlewareClassException;
 use function class_exists;
 use function is_subclass_of;
 
+/**
+ * @internal
+ */
 final readonly class ClassEligibilityValidator
 {
     public function assertClassExists(string $className, int|string $index): void

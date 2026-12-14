@@ -21,6 +21,9 @@ use function strlen;
 use function tempnam;
 use function unlink;
 
+/**
+ * @internal
+ */
 final readonly class RouteCacheStorage
 {
     public function __construct(private ?LoggerInterface $logger = null) {}

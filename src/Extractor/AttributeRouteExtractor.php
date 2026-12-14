@@ -8,6 +8,9 @@ use ReflectionClass;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidRouteDefinitionException;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
 
+/**
+ * @internal
+ */
 final readonly class AttributeRouteExtractor implements AttributeRouteExtractorInterface
 {
     public function __construct(

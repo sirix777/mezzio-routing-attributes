@@ -6,6 +6,9 @@ namespace Sirix\Mezzio\Routing\Attributes\Config;
 
 use Psr\Container\ContainerInterface;
 
+/**
+ * @internal
+ */
 final class RoutingAttributesConfigFactory
 {
     public function __invoke(ContainerInterface $container): RoutingAttributesConfig

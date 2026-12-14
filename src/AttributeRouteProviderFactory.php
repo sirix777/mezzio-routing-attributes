@@ -10,6 +10,9 @@ use Psr\Container\NotFoundExceptionInterface;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 
+/**
+ * @internal
+ */
 final class AttributeRouteProviderFactory
 {
     /**

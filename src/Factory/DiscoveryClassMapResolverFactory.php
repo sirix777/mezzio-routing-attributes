@@ -14,6 +14,9 @@ use Sirix\Mezzio\Routing\Attributes\Discovery\PhpClassNameParser;
 use Sirix\Mezzio\Routing\Attributes\Discovery\Psr4ClassNameResolver;
 use Sirix\Mezzio\Routing\Attributes\Discovery\RoutableClassFilter;
 
+/**
+ * @internal
+ */
 final class DiscoveryClassMapResolverFactory
 {
     public function __invoke(ContainerInterface $container): DiscoveredClassesResolverInterface

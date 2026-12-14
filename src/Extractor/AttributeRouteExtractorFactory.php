@@ -7,6 +7,9 @@ namespace Sirix\Mezzio\Routing\Attributes\Extractor;
 use Psr\Container\ContainerInterface;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 
+/**
+ * @internal
+ */
 final class AttributeRouteExtractorFactory
 {
     public function __invoke(ContainerInterface $container): AttributeRouteExtractor

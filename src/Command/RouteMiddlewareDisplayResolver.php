@@ -13,6 +13,9 @@ use function get_object_vars;
 use function is_string;
 use function property_exists;
 
+/**
+ * @internal
+ */
 final readonly class RouteMiddlewareDisplayResolver
 {
     public const string CLASSIC_ROUTES_MIDDLEWARE_DISPLAY_UPSTREAM = 'upstream';

@@ -14,6 +14,9 @@ use function is_bool;
 use function is_string;
 use function trim;
 
+/**
+ * @internal
+ */
 final readonly class DiscoveryConfigParser
 {
     /**

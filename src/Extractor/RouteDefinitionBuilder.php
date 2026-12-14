@@ -22,6 +22,9 @@ use function is_string;
 use function trim;
 use function usort;
 
+/**
+ * @internal
+ */
 final readonly class RouteDefinitionBuilder
 {
     /**

@@ -16,6 +16,9 @@ use function var_export;
  */
 class InvalidConfigurationException extends InvalidArgumentException
 {
+    /**
+     * @internal
+     */
     public static function invalidConfigType(mixed $config): self
     {
         return new self(sprintf(
@@ -24,6 +27,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidRoutingAttributesType(mixed $routingAttributesConfig): self
     {
         return new self(sprintf(
@@ -32,6 +38,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidClassesConfiguration(mixed $classes): self
     {
         return new self(sprintf(
@@ -40,6 +49,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidClassEntry(int|string $index, mixed $className): self
     {
         return new self(sprintf(
@@ -49,6 +61,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDuplicateStrategy(mixed $strategy): self
     {
         return new self(sprintf(
@@ -57,6 +72,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function removedIn2(string $option): self
     {
         return new self(sprintf(
@@ -65,6 +83,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidModifierPrioritiesType(mixed $priorities): self
     {
         return new self(sprintf(
@@ -73,6 +94,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidModifierPriorityClass(int|string $key): self
     {
         return new self(sprintf(
@@ -81,6 +105,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function duplicateModifierPriorityClass(string $className): self
     {
         return new self(sprintf(
@@ -89,6 +116,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidModifierPriorityValue(string $className, mixed $priority): self
     {
         return new self(sprintf(
@@ -98,6 +128,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidRouteListType(mixed $routeList): self
     {
         return new self(sprintf(
@@ -106,6 +139,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidClassicRoutesMiddlewareDisplay(mixed $display): self
     {
         return new self(sprintf(
@@ -114,6 +150,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidMezzioRoutesListCommandOverride(mixed $override): self
     {
         return new self(sprintf(
@@ -122,6 +161,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheType(mixed $cacheConfig): self
     {
         return new self(sprintf(
@@ -130,6 +172,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheEnabled(mixed $enabled): self
     {
         return new self(sprintf(
@@ -138,6 +183,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheFile(mixed $file): self
     {
         return new self(sprintf(
@@ -146,6 +194,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheWriteOnMiss(mixed $writeOnMiss): self
     {
         return new self(sprintf(
@@ -154,6 +205,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheRelease(mixed $release): self
     {
         return new self(sprintf(
@@ -162,6 +216,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryType(mixed $discovery): self
     {
         return new self(sprintf(
@@ -170,6 +227,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryEnabled(mixed $enabled): self
     {
         return new self(sprintf(
@@ -178,6 +238,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPaths(mixed $paths): self
     {
         return new self(sprintf(
@@ -186,6 +249,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryStrategy(mixed $strategy): self
     {
         return new self(sprintf(
@@ -194,6 +260,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPsr4Type(mixed $psr4): self
     {
         return new self(sprintf(
@@ -202,6 +271,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function missingDiscoveryPsr4Mappings(): self
     {
         return new self(
@@ -209,6 +281,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         );
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPsr4MappingsType(mixed $mappings): self
     {
         return new self(sprintf(
@@ -217,6 +292,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPsr4MappingPath(mixed $path): self
     {
         return new self(sprintf(
@@ -225,6 +303,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPsr4MappingNamespace(int|string $namespace): self
     {
         return new self(sprintf(
@@ -233,6 +314,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPathEntry(int|string $index, mixed $path): self
     {
         return new self(sprintf(
@@ -242,6 +326,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function missingDiscoveryPath(string $path): self
     {
         return new self(sprintf(
@@ -250,6 +337,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCachePayload(string $reason): self
     {
         return new self(sprintf(
@@ -258,6 +348,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheDefault(string $path, string $key, string $valueType): self
     {
         return new self(sprintf(
@@ -268,6 +361,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function recursiveCacheDefault(string $path, string $key): self
     {
         return new self(sprintf(
@@ -277,6 +373,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidRouteCollectorCallbackReturn(mixed $collector): self
     {
         return new self(sprintf(

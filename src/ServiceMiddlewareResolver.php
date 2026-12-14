@@ -10,6 +10,9 @@ use Sirix\Mezzio\Routing\Attributes\Exception\InvalidServiceDefinitionException;
 
 use function get_debug_type;
 
+/**
+ * @internal
+ */
 final class ServiceMiddlewareResolver
 {
     public function resolve(string $serviceName, mixed $service, string $methodName): MiddlewareInterface

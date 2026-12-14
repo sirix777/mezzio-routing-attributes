@@ -10,6 +10,9 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Throwable;
 
+/**
+ * @internal
+ */
 final class WarmRouteCacheCommand extends Command
 {
     private const string HELP = <<<'EOT'

@@ -10,6 +10,9 @@ use function array_map;
 use function serialize;
 
 /** @internal */
+/**
+ * @internal
+ */
 final class MiddlewareSignatureKey
 {
     /**

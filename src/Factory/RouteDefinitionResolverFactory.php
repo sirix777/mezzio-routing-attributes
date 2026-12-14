@@ -11,6 +11,9 @@ use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 
+/**
+ * @internal
+ */
 final class RouteDefinitionResolverFactory
 {
     public function __invoke(ContainerInterface $container): RouteDefinitionResolver

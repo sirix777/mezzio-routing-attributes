@@ -10,6 +10,9 @@ use Psr\Http\Server\MiddlewareInterface;
 use function trim;
 
 /** @internal */
+/**
+ * @internal
+ */
 final readonly class RouteRegistrar
 {
     /**
