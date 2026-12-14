@@ -24,7 +24,9 @@ use Sirix\Mezzio\Routing\Attributes\Factory\CompiledRouteRegistrarCacheFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\DiscoveryClassMapResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\DuplicateRouteResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\MiddlewarePipelineFactoryFactory;
+use Sirix\Mezzio\Routing\Attributes\Factory\RouteDefinitionResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 
 require dirname(__DIR__) . '/vendor/autoload.php';
@@ -307,6 +309,7 @@ function runProvider(
     $container->set(RouteRegistrarCacheInterface::class, (new CompiledRouteRegistrarCacheFactory())($container));
     $container->set(DuplicateRouteResolver::class, (new DuplicateRouteResolverFactory())($container));
     $container->set(DiscoveredClassesResolverInterface::class, (new DiscoveryClassMapResolverFactory())($container));
+    $container->set(RouteDefinitionResolver::class, (new RouteDefinitionResolverFactory())($container));
     $container->set(MiddlewarePipelineFactory::class, (new MiddlewarePipelineFactoryFactory())($container));
 
     $provider = (new AttributeRouteProviderFactory())($container);
