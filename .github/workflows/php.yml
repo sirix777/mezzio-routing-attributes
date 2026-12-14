@@ -87,16 +87,8 @@ jobs:
             matrix:
                 php-version: ["8.3", "8.4", "8.5", "8.6"]
                 mezzio-router:
-                    - version: "^3.15"
-                      label: "3.15"
                     - version: "^4.1"
                       label: "4.1"
-                exclude:
-                    # mezzio-router 3.x does not allow PHP 8.6; 4.3+ does.
-                    - php-version: "8.6"
-                      mezzio-router:
-                          version: "^3.15"
-                          label: "3.15"
         steps:
             - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
               with:

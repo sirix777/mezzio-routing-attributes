@@ -132,7 +132,7 @@ try {
                 $source = (new ReflectionClass($loader))->getFileName();
                 check(is_string($source) && str_contains($source, 'vendor/mezzio/mezzio-tooling/'), 'Real Tooling config loader was not used');
             }
-            $tester  = new CommandTester($command);
+            $tester  = new CommandTester($command); // @phpstan-ignore argument.type (optional mezzio-tooling command is unknown to PHPStan)
             $options = [
                 '--format' => 'table' === $format ? 'table' : 'json',
             ];

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SirixTest\Mezzio\Routing\Attributes;
 
-use Laminas\ServiceManager\Config;
 use Laminas\ServiceManager\ServiceManager;
 use Mezzio\Router\RouteCollector;
 use PHPUnit\Framework\TestCase;
@@ -94,10 +93,9 @@ class ConfigProviderTest extends TestCase
 
     public function testDependenciesConfigureServiceManagerForSelfContainedFactories(): void
     {
-        $serviceManager = new ServiceManager();
-        (new Config((new ConfigProvider(new ConsoleRegistrationPolicy(true, false)))->getDependencies()))
-            ->configureServiceManager($serviceManager)
-        ;
+        $serviceManager = new ServiceManager(
+            (new ConfigProvider(new ConsoleRegistrationPolicy(true, false)))->getDependencies()
+        );
         $serviceManager->setService('config', [
             'routing_attributes' => [
                 'classes' => [],

@@ -23,7 +23,7 @@ if (\in_array($mode, ['tooling', 'without-tooling'], true)) {
     $requirements += [
         'laminas/laminas-cli'            => '^1.15',
         'laminas/laminas-diactoros'      => '^3.8',
-        'laminas/laminas-servicemanager' => '^3.23',
+        'laminas/laminas-servicemanager' => '^4.6',
         'mezzio/mezzio'                  => '^3.13',
         'sirix/mezzio-radixrouter'       => $package['require-dev']['sirix/mezzio-radixrouter'],
         'symfony/console'                => '^6.4 || ^7.0',
