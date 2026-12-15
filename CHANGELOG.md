@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - `discovery.psr4.mappings` written Composer-style (`namespace => path`) silently fell back to token scanning instead of resolving classes through the mappings.
+- Discovery no longer misreads a named argument called `namespace` (for example `#[Marker(namespace: 'x')]`) as a namespace declaration, which dropped the class and gave later classes in the file the wrong namespace.
 
 ## [1.6.0] - 2026-12-12
 
