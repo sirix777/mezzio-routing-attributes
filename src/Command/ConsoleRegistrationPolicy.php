@@ -12,6 +12,9 @@ use Symfony\Component\Console\Command\Command;
 use function class_exists;
 use function interface_exists;
 
+/**
+ * @internal
+ */
 final readonly class ConsoleRegistrationPolicy
 {
     private const string TOOLING_CONFIG_LOADER_INTERFACE = ConfigLoaderInterface::class;
@@ -38,11 +41,5 @@ final readonly class ConsoleRegistrationPolicy
     {
         return $this->laminasCliAvailable
             && $this->toolingOverrideAvailable;
-    }
-
-    public function shouldRegisterMezzioRoutesListAlias(): bool
-    {
-        return $this->laminasCliAvailable
-            && ! $this->toolingOverrideAvailable;
     }
 }

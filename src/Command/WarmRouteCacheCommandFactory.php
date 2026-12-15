@@ -7,11 +7,12 @@ namespace Sirix\Mezzio\Routing\Attributes\Command;
 use Psr\Container\ContainerInterface;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
-use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveredClassesResolverInterface;
-use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
-use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\RouteCacheWarmer;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 
+/**
+ * @internal
+ */
 final class WarmRouteCacheCommandFactory
 {
     public function __invoke(ContainerInterface $container): WarmRouteCacheCommand
@@ -25,9 +26,7 @@ final class WarmRouteCacheCommandFactory
         return new WarmRouteCacheCommand(
             new RouteCacheWarmer(
                 $config,
-                $container->get(AttributeRouteExtractorInterface::class),
-                $container->get(DuplicateRouteResolver::class),
-                $container->get(DiscoveredClassesResolverInterface::class),
+                $container->get(RouteDefinitionResolver::class),
                 $container->get(RouteRegistrarCacheInterface::class)
             ),
             $config->cacheFile

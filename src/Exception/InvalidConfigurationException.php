@@ -16,6 +16,9 @@ use function var_export;
  */
 class InvalidConfigurationException extends InvalidArgumentException
 {
+    /**
+     * @internal
+     */
     public static function invalidConfigType(mixed $config): self
     {
         return new self(sprintf(
@@ -24,6 +27,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidRoutingAttributesType(mixed $routingAttributesConfig): self
     {
         return new self(sprintf(
@@ -32,6 +38,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidClassesConfiguration(mixed $classes): self
     {
         return new self(sprintf(
@@ -40,6 +49,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidClassEntry(int|string $index, mixed $className): self
     {
         return new self(sprintf(
@@ -49,6 +61,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDuplicateStrategy(mixed $strategy): self
     {
         return new self(sprintf(
@@ -57,22 +72,20 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
-    public static function invalidHandlersType(mixed $handlers): self
+    /**
+     * @internal
+     */
+    public static function removedIn2(string $option): self
     {
         return new self(sprintf(
-            'Configuration key "routing_attributes.handlers" must be an array; received %s.',
-            get_debug_type($handlers)
+            'Configuration key "%s" was removed in 2.0; see the README section "Upgrading to 2.0".',
+            $option
         ));
     }
 
-    public static function invalidHandlersMode(mixed $mode): self
-    {
-        return new self(sprintf(
-            'Configuration key "routing_attributes.handlers.mode" must be one of "psr15" or "callable"; received %s.',
-            get_debug_type($mode)
-        ));
-    }
-
+    /**
+     * @internal
+     */
     public static function invalidModifierPrioritiesType(mixed $priorities): self
     {
         return new self(sprintf(
@@ -81,6 +94,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidModifierPriorityClass(int|string $key): self
     {
         return new self(sprintf(
@@ -89,6 +105,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function duplicateModifierPriorityClass(string $className): self
     {
         return new self(sprintf(
@@ -97,6 +116,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidModifierPriorityValue(string $className, mixed $priority): self
     {
         return new self(sprintf(
@@ -106,6 +128,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidRouteListType(mixed $routeList): self
     {
         return new self(sprintf(
@@ -114,6 +139,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidClassicRoutesMiddlewareDisplay(mixed $display): self
     {
         return new self(sprintf(
@@ -122,6 +150,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidMezzioRoutesListCommandOverride(mixed $override): self
     {
         return new self(sprintf(
@@ -130,6 +161,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheType(mixed $cacheConfig): self
     {
         return new self(sprintf(
@@ -138,6 +172,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheEnabled(mixed $enabled): self
     {
         return new self(sprintf(
@@ -146,6 +183,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheFile(mixed $file): self
     {
         return new self(sprintf(
@@ -154,6 +194,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheWriteOnMiss(mixed $writeOnMiss): self
     {
         return new self(sprintf(
@@ -162,6 +205,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheRelease(mixed $release): self
     {
         return new self(sprintf(
@@ -170,22 +216,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
-    public static function removedCacheOption(string $option): self
-    {
-        return new self(sprintf(
-            'Configuration key "routing_attributes.cache.%s" is no longer supported. Use compiled cache defaults.',
-            $option
-        ));
-    }
-
-    public static function removedOption(string $option): self
-    {
-        return new self(sprintf(
-            'Configuration key "%s" is no longer supported in performance-first mode.',
-            $option
-        ));
-    }
-
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryType(mixed $discovery): self
     {
         return new self(sprintf(
@@ -194,6 +227,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryEnabled(mixed $enabled): self
     {
         return new self(sprintf(
@@ -202,6 +238,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPaths(mixed $paths): self
     {
         return new self(sprintf(
@@ -210,6 +249,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryStrategy(mixed $strategy): self
     {
         return new self(sprintf(
@@ -218,6 +260,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPsr4Type(mixed $psr4): self
     {
         return new self(sprintf(
@@ -226,14 +271,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
-    public static function invalidDiscoveryPsr4FallbackToToken(mixed $fallbackToToken): self
-    {
-        return new self(sprintf(
-            'Configuration key "routing_attributes.discovery.psr4.fallback_to_token" must be a boolean; received %s.',
-            get_debug_type($fallbackToToken)
-        ));
-    }
-
+    /**
+     * @internal
+     */
     public static function missingDiscoveryPsr4Mappings(): self
     {
         return new self(
@@ -241,6 +281,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         );
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPsr4MappingsType(mixed $mappings): self
     {
         return new self(sprintf(
@@ -249,22 +292,67 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPsr4MappingPath(mixed $path): self
     {
         return new self(sprintf(
-            'Configuration key "routing_attributes.discovery.psr4.mappings" must contain non-empty string paths as keys; received %s.',
+            'Configuration key "routing_attributes.discovery.psr4.mappings" must map non-empty string paths to namespaces ("namespace" => "path"); received %s as path.',
             get_debug_type($path)
         ));
     }
 
-    public static function invalidDiscoveryPsr4MappingNamespace(mixed $namespace): self
+    /**
+     * @internal
+     */
+    public static function invalidDiscoveryPsr4MappingNamespace(int|string $namespace): self
     {
         return new self(sprintf(
-            'Configuration key "routing_attributes.discovery.psr4.mappings" must contain non-empty string namespaces as values; received %s.',
+            'Configuration key "routing_attributes.discovery.psr4.mappings" must use non-empty string namespaces as keys ("namespace" => "path"); received %s as namespace.',
             get_debug_type($namespace)
         ));
     }
 
+    /**
+     * @internal
+     */
+    public static function invalidDiscoveryPsr4MappingNamespaceFormat(string $namespace): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.discovery.psr4.mappings" has key "%s", which is not a valid PHP namespace. Since 2.0 mappings are "namespace" => "path" (Composer autoload.psr-4 orientation); if this is a 1.x "path" => "namespace" entry, swap key and value.',
+            $namespace
+        ));
+    }
+
+    /**
+     * @internal
+     */
+    public static function discoveryPsr4MappingOutsideDiscoveryPaths(string $namespace, string $path): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.discovery.psr4.mappings" maps namespace "%s" to path "%s", which is neither inside nor around any of "routing_attributes.discovery.paths", so it can never match. Write both in the same form (paths are compared as written); if this is a 1.x "path" => "namespace" entry, swap key and value.',
+            $namespace,
+            $path
+        ));
+    }
+
+    /**
+     * @internal
+     */
+    public static function duplicateDiscoveryPsr4MappingPath(string $first, string $second, string $path): self
+    {
+        return new self(sprintf(
+            'Configuration key "routing_attributes.discovery.psr4.mappings" maps both namespace "%s" and namespace "%s" to path "%s"; each path may be mapped by only one namespace.',
+            $first,
+            $second,
+            $path
+        ));
+    }
+
+    /**
+     * @internal
+     */
     public static function invalidDiscoveryPathEntry(int|string $index, mixed $path): self
     {
         return new self(sprintf(
@@ -274,6 +362,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function missingDiscoveryPath(string $path): self
     {
         return new self(sprintf(
@@ -282,6 +373,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCachePayload(string $reason): self
     {
         return new self(sprintf(
@@ -290,6 +384,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidCacheDefault(string $path, string $key, string $valueType): self
     {
         return new self(sprintf(
@@ -300,6 +397,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function recursiveCacheDefault(string $path, string $key): self
     {
         return new self(sprintf(
@@ -309,6 +409,9 @@ class InvalidConfigurationException extends InvalidArgumentException
         ));
     }
 
+    /**
+     * @internal
+     */
     public static function invalidRouteCollectorCallbackReturn(mixed $collector): self
     {
         return new self(sprintf(

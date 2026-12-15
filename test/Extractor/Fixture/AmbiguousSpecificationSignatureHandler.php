@@ -11,16 +11,11 @@ use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
 #[ConflictingUniqueMiddlewareModifier('request.mapper', "mapper\0factory", 'actual')]
+#[Get('/ambiguous-specification-signature', name: 'ambiguous.specification.signature')]
 final class AmbiguousSpecificationSignatureHandler implements RequestHandlerInterface
 {
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        throw new RuntimeException('Not implemented in test fixture.');
-    }
-
-    #[Get('/ambiguous-specification-signature', name: 'ambiguous.specification.signature')]
     #[ConflictingUniqueMiddlewareModifier('request.mapper', 'mapper', "factory\0actual")]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

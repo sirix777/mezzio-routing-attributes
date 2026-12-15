@@ -22,6 +22,7 @@ use Sirix\Mezzio\Routing\Attributes\Factory\CompiledRouteRegistrarCacheFactory;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteCacheWarmer;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\InMemoryContainer;
 use SirixTest\Mezzio\Routing\Attributes\TestMiddleware;
@@ -167,17 +168,13 @@ final class EffectiveRouteNameTest extends TestCase
             if ($warm) {
                 $warmer = new RouteCacheWarmer(
                     RoutingAttributesConfig::fromRootConfig([]),
-                    $extractor,
-                    $resolver,
-                    new NullDiscoveredClassesResolver(),
+                    new RouteDefinitionResolver($extractor, $resolver, new NullDiscoveredClassesResolver(), []),
                     $cache
                 );
                 self::assertTrue($warmer->warm());
             }
             $provider = new AttributeRouteProvider(
-                $extractor,
-                [],
-                $resolver,
+                new RouteDefinitionResolver($extractor, $resolver, new NullDiscoveredClassesResolver(), []),
                 new MiddlewarePipelineFactory(new InMemoryContainer([]), new ServiceMiddlewareResolver()),
                 $cache
             );

@@ -14,19 +14,14 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
     'scope'     => 'class',
     'classOnly' => true,
 ])]
+#[Get('/method-modifier', name: 'method.modifier', middleware: ['route.middleware'])]
 final class MethodRouteWithClassModifierHandler implements RequestHandlerInterface
 {
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        throw new RuntimeException('Not implemented in test fixture.');
-    }
-
-    #[Get('/method-modifier', name: 'method.modifier', middleware: ['route.middleware'])]
     #[TestAttributeModifier(middleware: ['method.modifier'], defaults: [
         'scope'      => 'method',
         'methodOnly' => 1,
     ])]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

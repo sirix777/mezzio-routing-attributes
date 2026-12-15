@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace SirixTest\Mezzio\Routing\Attributes;
 
-use Laminas\ServiceManager\Config;
 use Laminas\ServiceManager\ServiceManager;
 use Mezzio\Router\RouteCollector;
 use PHPUnit\Framework\TestCase;
@@ -34,7 +33,6 @@ use Sirix\Mezzio\Routing\Attributes\Factory\DuplicateRouteResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\MiddlewarePipelineFactoryFactory;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteCollectorDelegator;
-use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 
 class ConfigProviderTest extends TestCase
 {
@@ -77,10 +75,7 @@ class ConfigProviderTest extends TestCase
             CompiledRouteRegistrarCacheFactory::class,
             $dependencies['factories'][RouteRegistrarCacheInterface::class]
         );
-        self::assertSame(
-            ServiceMiddlewareResolver::class,
-            $dependencies['invokables'][ServiceMiddlewareResolver::class]
-        );
+        self::assertArrayNotHasKey('invokables', $dependencies);
         self::assertSame([RouteCollectorDelegator::class], $dependencies['delegators'][RouteCollector::class]);
 
         $consoleDependencies = (new ConfigProvider(new ConsoleRegistrationPolicy(true, false)))->getDependencies();
@@ -94,20 +89,15 @@ class ConfigProviderTest extends TestCase
 
     public function testDependenciesConfigureServiceManagerForSelfContainedFactories(): void
     {
-        $serviceManager = new ServiceManager();
-        (new Config((new ConfigProvider(new ConsoleRegistrationPolicy(true, false)))->getDependencies()))
-            ->configureServiceManager($serviceManager)
-        ;
+        $serviceManager = new ServiceManager(
+            (new ConfigProvider(new ConsoleRegistrationPolicy(true, false)))->getDependencies()
+        );
         $serviceManager->setService('config', [
             'routing_attributes' => [
                 'classes' => [],
             ],
         ]);
 
-        self::assertInstanceOf(
-            ServiceMiddlewareResolver::class,
-            $serviceManager->get(ServiceMiddlewareResolver::class)
-        );
         self::assertSame(
             $serviceManager->get(RoutingAttributesConfig::class),
             $serviceManager->get(RoutingAttributesConfig::class)
@@ -130,7 +120,7 @@ class ConfigProviderTest extends TestCase
         );
     }
 
-    public function testRegistersConsoleAliasWhenLaminasCliAvailableWithoutTooling(): void
+    public function testRegistersPackageCommandsWhenLaminasCliAvailableWithoutTooling(): void
     {
         $provider     = new ConfigProvider(new ConsoleRegistrationPolicy(true, false));
         $config       = $provider();
@@ -139,8 +129,9 @@ class ConfigProviderTest extends TestCase
         self::assertArrayHasKey('laminas-cli', $config);
         self::assertSame(
             ListRoutesCommand::class,
-            $config['laminas-cli']['commands']['mezzio:routes:list']
+            $config['laminas-cli']['commands']['routing-attributes:routes:list']
         );
+        self::assertArrayNotHasKey('mezzio:routes:list', $config['laminas-cli']['commands']);
         self::assertSame(
             ClearRouteCacheCommand::class,
             $config['laminas-cli']['commands']['routing-attributes:cache:clear']

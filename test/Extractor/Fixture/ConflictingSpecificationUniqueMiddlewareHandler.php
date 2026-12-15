@@ -13,18 +13,13 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 #[ConflictingUniqueMiddlewareModifier('request.mapper', 'mapper', 'first.factory', [
     'mode' => 'first',
 ])]
+#[Get('/conflicting-specification', name: 'conflicting.specification')]
 final class ConflictingSpecificationUniqueMiddlewareHandler implements RequestHandlerInterface
 {
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        throw new RuntimeException('Not implemented in test fixture.');
-    }
-
-    #[Get('/conflicting-specification', name: 'conflicting.specification')]
     #[ConflictingUniqueMiddlewareModifier('request.mapper', 'mapper', 'second.factory', [
         'mode' => 'second',
     ])]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

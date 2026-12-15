@@ -10,6 +10,9 @@ use Psr\Container\ContainerInterface;
 use Psr\Container\NotFoundExceptionInterface;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 
+/**
+ * @internal
+ */
 final class RouteCollectorDelegator
 {
     /**

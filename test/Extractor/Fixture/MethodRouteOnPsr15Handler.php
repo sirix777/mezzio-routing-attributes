@@ -10,21 +10,16 @@ use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
-#[AggregatingTestAttributeModifier('query', 'request.mapper', 'mapper.middleware', defaults: [
-    'mappings' => ['query'],
-])]
-final class LegacyDefaultsAggregatingModifierHandler implements RequestHandlerInterface
+final class MethodRouteOnPsr15Handler implements RequestHandlerInterface
 {
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }
 
-    #[Get('/legacy-aggregating-defaults', name: 'legacy.aggregating.defaults')]
-    #[AggregatingTestAttributeModifier('body', 'request.mapper', 'mapper.middleware', defaults: [
-        'mappings' => ['body'],
-    ])]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    // @phpstan-ignore attribute.target (2.0 rejects route attributes on methods; this fixture proves it)
+    #[Get('/x')]
+    public function list(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

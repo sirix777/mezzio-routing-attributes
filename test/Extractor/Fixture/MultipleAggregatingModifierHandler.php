@@ -11,17 +11,12 @@ use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
 #[AggregatingTestAttributeModifier('query', 'request.mapper', 'mapper.middleware')]
+#[Get('/multiple-aggregating-modifiers', name: 'multiple.aggregating.modifiers')]
 final class MultipleAggregatingModifierHandler implements RequestHandlerInterface
 {
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        throw new RuntimeException('Not implemented in test fixture.');
-    }
-
-    #[Get('/multiple-aggregating-modifiers', name: 'multiple.aggregating.modifiers')]
     #[AggregatingTestAttributeModifier('body', 'request.mapper', 'mapper.middleware')]
     #[AggregatingTestAttributeModifier('headers', 'request.validator', 'validator.middleware')]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

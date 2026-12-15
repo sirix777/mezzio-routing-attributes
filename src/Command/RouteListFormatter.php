@@ -8,6 +8,9 @@ use Mezzio\Router\Route;
 
 use function implode;
 
+/**
+ * @internal
+ */
 final readonly class RouteListFormatter
 {
     public function __construct(private RouteMiddlewareDisplayResolver $middlewareDisplayResolver) {}

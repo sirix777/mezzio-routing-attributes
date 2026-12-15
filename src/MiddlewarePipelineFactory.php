@@ -14,6 +14,9 @@ use Sirix\Mezzio\Routing\Contracts\MiddlewareSpecification;
 
 use function count;
 
+/**
+ * @internal
+ */
 final class MiddlewarePipelineFactory
 {
     /** @var array<string, MiddlewareInterface> */

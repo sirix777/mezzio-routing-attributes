@@ -8,12 +8,8 @@ use PHPUnit\Framework\TestCase;
 use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveryClassMapResolver;
 use Sirix\Mezzio\Routing\Attributes\Discovery\NullDiscoveredClassesResolver;
 use Sirix\Mezzio\Routing\Attributes\Factory\DiscoveryClassMapResolverFactory;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionController;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\NotMiddleware;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\InMemoryContainer;
 
-use function basename;
-use function copy;
 use function glob;
 use function is_dir;
 use function mkdir;
@@ -73,33 +69,5 @@ final class DiscoveryClassMapResolverFactoryTest extends TestCase
         $resolver = (new DiscoveryClassMapResolverFactory())($container);
 
         self::assertInstanceOf(DiscoveryClassMapResolver::class, $resolver);
-    }
-
-    public function testCallableHandlerModeDiscoversOnlyPlainClassesWithMethodRoutes(): void
-    {
-        foreach ([
-            __DIR__ . '/../Extractor/Fixture/NotMiddleware.php',
-            __DIR__ . '/../Extractor/Fixture/CallableActionController.php',
-        ] as $fixture) {
-            copy($fixture, $this->tempDir . '/' . basename($fixture));
-        }
-        $container = new InMemoryContainer([
-            'config' => [
-                'routing_attributes' => [
-                    'handlers'  => [
-                        'mode' => 'callable',
-                    ],
-                    'discovery' => [
-                        'enabled' => true,
-                        'paths'   => [$this->tempDir],
-                    ],
-                ],
-            ],
-        ]);
-
-        $classes = (new DiscoveryClassMapResolverFactory())($container)->resolve();
-
-        self::assertContains(CallableActionController::class, $classes);
-        self::assertNotContains(NotMiddleware::class, $classes);
     }
 }

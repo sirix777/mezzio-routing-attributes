@@ -12,6 +12,7 @@ use Sirix\Mezzio\Routing\Attributes\Exception\InvalidConfigurationException;
 
 use function hash;
 use function serialize;
+use function var_export;
 
 final class RoutingAttributesConfigTest extends TestCase
 {
@@ -34,7 +35,6 @@ final class RoutingAttributesConfigTest extends TestCase
 
         self::assertSame(['App\Handler\PingHandler'], $config->classes);
         self::assertSame('ignore', $config->duplicateStrategy);
-        self::assertSame('psr15', $config->handlersMode);
         self::assertFalse($config->overrideMezzioRoutesListCommand);
         self::assertSame('upstream', $config->classicRoutesMiddlewareDisplay);
         self::assertTrue($config->cacheEnabled);
@@ -44,7 +44,6 @@ final class RoutingAttributesConfigTest extends TestCase
         self::assertSame(['/app/src/Handler'], $config->discoveryPaths);
         self::assertSame('token', $config->discoveryStrategy);
         self::assertSame([], $config->discoveryPsr4Mappings);
-        self::assertTrue($config->discoveryPsr4FallbackToToken);
     }
 
     public function testUsesDefaultsWhenOptionalKeysMissing(): void
@@ -57,7 +56,6 @@ final class RoutingAttributesConfigTest extends TestCase
 
         self::assertSame([], $config->classes);
         self::assertSame('throw', $config->duplicateStrategy);
-        self::assertSame('psr15', $config->handlersMode);
         self::assertFalse($config->overrideMezzioRoutesListCommand);
         self::assertSame('upstream', $config->classicRoutesMiddlewareDisplay);
         self::assertFalse($config->cacheEnabled);
@@ -66,7 +64,6 @@ final class RoutingAttributesConfigTest extends TestCase
         self::assertSame([], $config->discoveryPaths);
         self::assertSame('token', $config->discoveryStrategy);
         self::assertSame([], $config->discoveryPsr4Mappings);
-        self::assertTrue($config->discoveryPsr4FallbackToToken);
     }
 
     public function testCacheFingerprintChangesForRouteProducingConfigurationButNotCacheLocation(): void
@@ -83,9 +80,7 @@ final class RoutingAttributesConfigTest extends TestCase
         $sameRoutesDifferentLocation                                        = $base;
         $sameRoutesDifferentLocation['routing_attributes']['cache']['file'] = '/cache/second.php';
         $changedRoutes                                                      = $base;
-        $changedRoutes['routing_attributes']['handlers']                    = [
-            'mode' => 'callable',
-        ];
+        $changedRoutes['routing_attributes']['duplicate_strategy']          = 'ignore';
 
         self::assertSame(
             RoutingAttributesConfig::fromRootConfig($base)->cacheFingerprint(),
@@ -142,32 +137,6 @@ final class RoutingAttributesConfigTest extends TestCase
         RoutingAttributesConfig::fromRootConfig('invalid');
     }
 
-    public function testThrowsWhenRemovedLazyServiceResolutionOptionIsUsed(): void
-    {
-        $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes'                 => [],
-                'lazy_service_resolution' => true,
-            ],
-        ]);
-    }
-
-    public function testThrowsWhenRemovedCacheWriteFailStrategyOptionIsUsed(): void
-    {
-        $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes' => [],
-                'cache'   => [
-                    'enabled'             => true,
-                    'file'                => '/tmp/routes.php',
-                    'write_fail_strategy' => 'throw',
-                ],
-            ],
-        ]);
-    }
-
     public function testThrowsWhenConfiguredCacheReleaseIsEmpty(): void
     {
         $this->expectException(InvalidConfigurationException::class);
@@ -183,93 +152,84 @@ final class RoutingAttributesConfigTest extends TestCase
         ]);
     }
 
-    public function testThrowsWhenRemovedCacheStrictOptionIsUsed(): void
+    /**
+     * @param array<string, mixed> $routingAttributes
+     */
+    #[DataProvider('removedOptions')]
+    public function testRemovedOptionsThrow(array $routingAttributes, string $option): void
     {
-        $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes' => [],
-                'cache'   => [
-                    'enabled' => true,
-                    'file'    => '/tmp/routes.php',
-                    'strict'  => true,
+        try {
+            RoutingAttributesConfig::fromRootConfig([
+                'routing_attributes' => [
+                    'classes' => [],
+                    ...$routingAttributes,
                 ],
-            ],
-        ]);
+            ]);
+            self::fail('Expected InvalidConfigurationException.');
+        } catch (InvalidConfigurationException $exception) {
+            self::assertStringContainsString($option, $exception->getMessage());
+            self::assertStringContainsString('was removed in 2.0', $exception->getMessage());
+            self::assertStringContainsString('Upgrading to 2.0', $exception->getMessage());
+        }
     }
 
-    public function testThrowsWhenRemovedCacheBackendOptionIsUsed(): void
+    /**
+     * @return iterable<string, array{array<string, mixed>, string}>
+     */
+    public static function removedOptions(): iterable
     {
-        $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes' => [],
-                'cache'   => [
-                    'enabled' => true,
-                    'file'    => '/tmp/routes.php',
-                    'backend' => 'invalid',
-                ],
-            ],
-        ]);
+        foreach ([[
+            'mode' => 'psr15',
+        ], [
+            'mode' => 'callable',
+        ], [], null] as $i => $handlers) {
+            yield 'handlers ' . $i => [[
+                'handlers' => $handlers,
+            ], 'routing_attributes.handlers'];
+        }
+
+        foreach ([true, false, null] as $value) {
+            foreach ([true, false] as $enabled) {
+                yield 'fallback_to_token ' . var_export($value, true) . ' enabled ' . var_export($enabled, true) => [
+                    [
+                        'discovery' => [
+                            'enabled' => $enabled,
+                            'paths'   => ['/app/src'],
+                            'psr4'    => [
+                                'fallback_to_token' => $value,
+                            ],
+                        ],
+                    ],
+                    'routing_attributes.discovery.psr4.fallback_to_token',
+                ];
+            }
+        }
     }
 
-    public function testThrowsWhenRemovedCacheModeOptionIsUsed(): void
+    public function testZeroXOptionsAreNoLongerSpecial(): void
     {
-        $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
+        $config = RoutingAttributesConfig::fromRootConfig([
             'routing_attributes' => [
-                'classes' => [],
-                'cache'   => [
-                    'enabled' => true,
-                    'mode'    => 'compiled',
-                    'file'    => '/tmp/routes.php',
-                ],
-            ],
-        ]);
-    }
-
-    public function testThrowsWhenRemovedDiscoveryClassMapCacheOptionIsUsed(): void
-    {
-        $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes'   => [],
-                'discovery' => [
-                    'enabled'         => true,
-                    'paths'           => ['/app/src/Handler'],
+                'classes'                 => [],
+                'lazy_service_resolution' => true,
+                'discovery'               => [
+                    'enabled'         => false,
                     'class_map_cache' => [
                         'enabled' => true,
                     ],
                 ],
-            ],
-        ]);
-    }
-
-    public function testParsesCallableHandlersMode(): void
-    {
-        $config = RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes'  => [],
-                'handlers' => [
-                    'mode' => 'callable',
+                'cache'                   => [
+                    'enabled'             => true,
+                    'file'                => '/tmp/routes.php',
+                    'mode'                => 'compiled',
+                    'backend'             => 'x',
+                    'strict'              => true,
+                    'write_fail_strategy' => 'throw',
                 ],
             ],
         ]);
 
-        self::assertSame('callable', $config->handlersMode);
-    }
-
-    public function testThrowsWhenHandlersModeInvalid(): void
-    {
-        $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes'  => [],
-                'handlers' => [
-                    'mode' => 'invalid',
-                ],
-            ],
-        ]);
+        self::assertTrue($config->cacheEnabled);
     }
 
     public function testParsesResolvedClassicRoutesMiddlewareDisplayMode(): void
@@ -331,41 +291,6 @@ final class RoutingAttributesConfigTest extends TestCase
         ]);
     }
 
-    public function testDoesNotValidateInactiveCacheSubOptions(): void
-    {
-        $config = RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes' => [],
-                'cache'   => [
-                    'enabled'             => false,
-                    'mode'                => 'invalid-but-ignored',
-                    'backend'             => 'invalid-but-ignored',
-                    'strict'              => 'invalid-but-ignored',
-                    'write_fail_strategy' => 'invalid-but-ignored',
-                ],
-            ],
-        ]);
-
-        self::assertFalse($config->cacheEnabled);
-        self::assertNull($config->cacheFile);
-    }
-
-    public function testThrowsWhenRemovedDiscoveryClassMapCacheOptionUsedEvenWhenDiscoveryDisabled(): void
-    {
-        $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes'   => [],
-                'discovery' => [
-                    'enabled'         => false,
-                    'class_map_cache' => [
-                        'enabled' => false,
-                    ],
-                ],
-            ],
-        ]);
-    }
-
     public function testParsesPsr4DiscoveryConfiguration(): void
     {
         $config = RoutingAttributesConfig::fromRootConfig([
@@ -376,10 +301,9 @@ final class RoutingAttributesConfigTest extends TestCase
                     'paths'    => ['/app/src'],
                     'strategy' => 'psr4',
                     'psr4'     => [
-                        'mappings'          => [
-                            '/app/src' => 'App\\',
+                        'mappings' => [
+                            'App\\' => '/app/src',
                         ],
-                        'fallback_to_token' => false,
                     ],
                 ],
             ],
@@ -388,9 +312,8 @@ final class RoutingAttributesConfigTest extends TestCase
         self::assertTrue($config->discoveryEnabled);
         self::assertSame('psr4', $config->discoveryStrategy);
         self::assertSame([
-            '/app/src' => 'App\\',
+            'App\\' => '/app/src',
         ], $config->discoveryPsr4Mappings);
-        self::assertFalse($config->discoveryPsr4FallbackToToken);
     }
 
     public function testThrowsWhenDiscoveryStrategyInvalid(): void
@@ -426,24 +349,9 @@ final class RoutingAttributesConfigTest extends TestCase
         ]);
     }
 
-    public function testThrowsWhenDiscoveryPsr4FallbackTypeInvalid(): void
-    {
-        $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
-            'routing_attributes' => [
-                'classes'   => [],
-                'discovery' => [
-                    'enabled' => true,
-                    'paths'   => ['/app/src'],
-                    'psr4'    => [
-                        'fallback_to_token' => 'invalid',
-                    ],
-                ],
-            ],
-        ]);
-    }
-
-    public function testThrowsWhenDiscoveryPsr4MappingPathInvalid(): void
+    /** @param array<mixed> $mappings */
+    #[DataProvider('invalidPsr4Mappings')]
+    public function testInvalidPsr4MappingThrows(array $mappings): void
     {
         $this->expectException(InvalidConfigurationException::class);
         RoutingAttributesConfig::fromRootConfig([
@@ -454,33 +362,158 @@ final class RoutingAttributesConfigTest extends TestCase
                     'paths'    => ['/app/src'],
                     'strategy' => 'psr4',
                     'psr4'     => [
-                        'mappings' => [
-                            '' => 'App\\',
-                        ],
+                        'mappings' => $mappings,
                     ],
                 ],
             ],
         ]);
     }
 
-    public function testThrowsWhenDiscoveryPsr4MappingNamespaceInvalid(): void
+    /** @return iterable<string, array{array<mixed>}> */
+    public static function invalidPsr4Mappings(): iterable
+    {
+        yield 'empty namespace' => [[
+            '' => 'src',
+        ]];
+
+        yield 'empty path' => [[
+            'Ns' => '',
+        ]];
+
+        yield 'integer namespace key' => [[
+            0 => 'src',
+        ]];
+
+        yield 'non-string path' => [[
+            'Ns' => 5,
+        ]];
+
+        yield 'namespace of separators only' => [[
+            '\\' => 'src',
+        ]];
+
+        yield 'path of separators only' => [[
+            'Ns' => '/',
+        ]];
+    }
+
+    public function testShippedConfigTemplateIsValid(): void
+    {
+        $root = require __DIR__ . '/../../config/autoload/routing-attributes.global.php';
+
+        $config = RoutingAttributesConfig::fromRootConfig($root);
+
+        self::assertFalse($config->discoveryEnabled);
+    }
+
+    #[DataProvider('oldOrientationMappings')]
+    public function testOldMappingOrientationThrowsWithHint(string $key, string $value): void
     {
         $this->expectException(InvalidConfigurationException::class);
-        RoutingAttributesConfig::fromRootConfig([
+        $this->expectExceptionMessage('"' . $key . '"');
+        $this->expectExceptionMessage('namespace => path');
+        $this->expectExceptionMessage('swap');
+        RoutingAttributesConfig::fromRootConfig($this->psr4Config([
+            $key => $value,
+        ]));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function oldOrientationMappings(): iterable
+    {
+        yield 'relative path key' => ['src/Foo', 'App\Foo'];
+
+        yield 'absolute path key' => ['/abs/src', 'App'];
+
+        yield 'dot path key' => ['./src', 'App'];
+    }
+
+    public function testValidMappingsPass(): void
+    {
+        $config = RoutingAttributesConfig::fromRootConfig($this->psr4Config([
+            'App\\' => 'src/',
+            'Lib'   => 'src/lib',
+        ]));
+
+        self::assertSame([
+            'App\\' => 'src/',
+            'Lib'   => 'src/lib',
+        ], $config->discoveryPsr4Mappings);
+    }
+
+    public function testTwoNamespacesOnSamePathThrow(): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('"App\"');
+        $this->expectExceptionMessage('"Other"');
+        $this->expectExceptionMessage('"src"');
+        RoutingAttributesConfig::fromRootConfig($this->psr4Config([
+            'App\\' => 'src/',
+            'Other' => 'src',
+        ]));
+    }
+
+    #[DataProvider('mappingsOutsideDiscoveryPaths')]
+    public function testMappingPathOutsideDiscoveryPathsThrows(string $namespace, string $path): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('"' . $path . '"');
+        $this->expectExceptionMessage('routing_attributes.discovery.paths');
+        RoutingAttributesConfig::fromRootConfig($this->psr4Config([
+            $namespace => $path,
+        ]));
+    }
+
+    /** @return iterable<string, array{string, string}> */
+    public static function mappingsOutsideDiscoveryPaths(): iterable
+    {
+        yield '1.x mapping whose key is a valid namespace' => ['src', 'App'];
+
+        yield 'same directory written differently' => ['App', './src'];
+
+        yield 'sibling sharing a name prefix' => ['App', 'src2'];
+    }
+
+    public function testMappingPathMayContainDiscoveryPath(): void
+    {
+        $config = RoutingAttributesConfig::fromRootConfig([
             'routing_attributes' => [
-                'classes'   => [],
                 'discovery' => [
                     'enabled'  => true,
-                    'paths'    => ['/app/src'],
+                    'paths'    => ['src/Module/Rest/src/Handler/'],
                     'strategy' => 'psr4',
                     'psr4'     => [
                         'mappings' => [
-                            '/app/src' => '',
+                            'Rest' => 'src/Module/Rest/src',
                         ],
                     ],
                 ],
             ],
         ]);
+
+        self::assertSame([
+            'Rest' => 'src/Module/Rest/src',
+        ], $config->discoveryPsr4Mappings);
+    }
+
+    public function testTokenStrategyDoesNotCheckMappingPaths(): void
+    {
+        $config = RoutingAttributesConfig::fromRootConfig([
+            'routing_attributes' => [
+                'discovery' => [
+                    'enabled'  => true,
+                    'paths'    => ['src'],
+                    'strategy' => 'token',
+                    'psr4'     => [
+                        'mappings' => [
+                            'App' => 'lib',
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+
+        self::assertSame('token', $config->discoveryStrategy);
     }
 
     #[DataProvider('invalidlyTypedConfigurations')]
@@ -510,10 +543,6 @@ final class RoutingAttributesConfigTest extends TestCase
         yield 'empty class entry' => [[
             'classes' => [''],
         ], 'must contain non-empty strings; received string at index "0".'];
-
-        yield 'handlers' => [[
-            'handlers' => 'psr15',
-        ], '"routing_attributes.handlers" must be an array; received string.'];
 
         yield 'discovery enabled' => [
             [
@@ -719,12 +748,10 @@ final class RoutingAttributesConfigTest extends TestCase
         self::assertSame(hash('sha256', serialize([
             'classes'                          => ['App\Handler\PingHandler'],
             'duplicate_strategy'               => 'throw',
-            'handlers_mode'                    => 'psr15',
             'discovery_enabled'                => false,
             'discovery_paths'                  => [],
             'discovery_strategy'               => 'token',
             'discovery_psr4_mappings'          => [],
-            'discovery_psr4_fallback_to_token' => true,
             'cache_release'                    => null,
             'package_version'                  => 'v',
         ])), $config->cacheFingerprintFor('v'));
@@ -795,6 +822,28 @@ final class RoutingAttributesConfigTest extends TestCase
                 'write_on_miss' => false,
             ])->cacheFingerprint()
         );
+    }
+
+    /**
+     * @param array<string, string> $mappings
+     *
+     * @return array<string, mixed>
+     */
+    private function psr4Config(array $mappings): array
+    {
+        return [
+            'routing_attributes' => [
+                'classes'   => [],
+                'discovery' => [
+                    'enabled'  => true,
+                    'paths'    => ['src'],
+                    'strategy' => 'psr4',
+                    'psr4'     => [
+                        'mappings' => $mappings,
+                    ],
+                ],
+            ],
+        ];
     }
 
     /**

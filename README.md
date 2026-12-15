@@ -8,7 +8,7 @@
 
 Attribute-based route registration for Mezzio applications.
 
-Stable `1.0` releases follow semantic versioning for the public API documented below.
+Releases follow semantic versioning for the public API documented below. Upgrading from `1.x`? See [Upgrading to 2.0](#upgrading-to-20).
 
 ## Installation
 
@@ -31,7 +31,7 @@ Install `mezzio/mezzio-tooling` only when you want integration with Mezzio's ups
 This package provides:
 
 - PHP 8 route attributes (`Route`, `Get`, `Post`, `Put`, `Patch`, `Delete`, `Any`)
-- Class-level and method-level attribute extraction
+- Class-level route attributes on PSR-15 request handlers and middleware
 - Route provider registration via `RouteCollectorInterface`
 - Optional route middleware stacks in attributes (`middleware: [...]`)
 - Optional class discovery from configured directories
@@ -43,7 +43,7 @@ This package provides:
 
 ## Stability and Public API
 
-The stable public API for `1.x` is:
+The stable public API for `2.x` is:
 
 - Route attributes:
   - `Sirix\Mezzio\Routing\Attributes\Attribute\Route`
@@ -56,7 +56,6 @@ The stable public API for `1.x` is:
 - Configuration keys under `routing_attributes`:
   - `classes`
   - `duplicate_strategy`
-  - `handlers.mode`
   - `override_mezzio_routes_list_command`
   - `route_list.classic_routes_middleware_display`
   - `modifier_priorities`
@@ -64,11 +63,14 @@ The stable public API for `1.x` is:
   - `discovery.paths`
   - `discovery.strategy`
   - `discovery.psr4.mappings`
-  - `discovery.psr4.fallback_to_token`
   - `cache.enabled`
   - `cache.file`
   - `cache.release`
   - `cache.write_on_miss`
+- Route table (see [Route Table](#route-table)):
+  - `Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver::resolve()`
+  - `Sirix\Mezzio\Routing\Attributes\RouteDefinition` (its public readonly properties)
+- Exception types under `Sirix\Mezzio\Routing\Attributes\Exception\`, as types to catch (their named constructors are internal)
 - Extension contract for custom route metadata attributes:
   - `Sirix\Mezzio\Routing\Contracts\RouteAttributeModifierInterface`
 - Package integration entry point:
@@ -78,7 +80,7 @@ The stable public API for `1.x` is:
   - `routing-attributes:cache:clear`
   - `routing-attributes:cache:warmup`
 
-All other source classes are implementation details unless this README documents them as an integration point. They may be final, internal, or changed in a minor release when needed to keep the documented API working.
+All other source classes are marked `@internal`. They are implementation details and may change in a minor release when needed to keep the documented API working.
 
 `Route` is public because it is the generic route attribute and the base class for the package HTTP-method attributes. For custom route metadata, prefer `RouteAttributeModifierInterface`; extending `Route` in application code is not a supported extension point.
 
@@ -100,9 +102,6 @@ return [
             App\Handler\PingHandler::class,
         ],
         'duplicate_strategy' => 'throw', // throw|ignore
-        'handlers' => [
-            'mode' => 'psr15', // psr15|callable
-        ],
         'override_mezzio_routes_list_command' => false,
         'modifier_priorities' => [], // modifier class => int, higher runs earlier
         'route_list' => [
@@ -113,8 +112,7 @@ return [
             'paths' => [],
             'strategy' => 'token', // token|psr4
             'psr4' => [
-                'mappings' => [],
-                'fallback_to_token' => true,
+                'mappings' => [], // namespace => path, as in Composer autoload.psr-4
             ],
         ],
         'cache' => [
@@ -148,7 +146,7 @@ CLI command registration is enabled only when the optional console dependencies 
 composer require laminas/laminas-cli symfony/console
 ```
 
-When `mezzio/mezzio-tooling` is available, the package can decorate the upstream routes list command. Without it, the package registers its own `mezzio:routes:list` alias when console support is available.
+When `mezzio/mezzio-tooling` is available, the package can decorate the upstream routes list command. Without it, only the `routing-attributes:*` commands are registered; the package no longer registers a `mezzio:routes:list` alias. Without a tooling config loader, `routing-attributes:routes:list` loads `config/routes.php` relative to the working directory, so run it from the application root.
 
 With tooling installed, set `routing_attributes.override_mezzio_routes_list_command=true` to replace the upstream `mezzio:routes:list` display with this package's attribute-aware command. The default `false` keeps the upstream command; `routing-attributes:routes:list` remains available separately. A plain Symfony Console application needs manual command registration; automatic registration uses Laminas CLI.
 
@@ -158,7 +156,7 @@ php vendor/bin/laminas routing-attributes:routes:list --sort=name --has-name=ord
 php vendor/bin/laminas routing-attributes:routes:list --has-path=/orders --has-middleware=RequireTenant --supports-method=get
 ```
 
-For this package's command (and its alias or enabled override), `--sort` accepts `name` (the default) or `path`. Name and path filters match literal, case-sensitive prefixes; middleware matches a literal, case-insensitive substring of the displayed middleware pipeline. All active filters combine with AND. The method filter is case-insensitive and includes routes allowing any method, provided they also satisfy the other filters. These semantics do not describe the unmodified upstream tooling command.
+For this package's command (and its enabled override), `--sort` accepts `name` (the default) or `path`. Name and path filters match literal, case-sensitive prefixes; middleware matches a literal, case-insensitive substring of the displayed middleware pipeline. All active filters combine with AND. The method filter is case-insensitive and includes routes allowing any method, provided they also satisfy the other filters. These semantics do not describe the unmodified upstream tooling command.
 
 JSON output is an array of objects with string fields `name`, `path`, `methods`, and `middleware`. `methods` is comma-separated (for example, `"GET,POST"`); an ANY route retains `"methods": ""`, also shown as an empty table cell. This representation is preserved for existing JSON consumers; an empty methods string means all methods are allowed.
 
@@ -168,10 +166,10 @@ JSON output is an array of objects with string fields `name`, `path`, `methods`,
 - If `discovery.enabled=true`, classes are discovered from `discovery.paths`.
 - If compiled cache is enabled and its artifact is a usable regular file with matching format and fingerprint, discovery is skipped on boot.
 - Prefer discovery for development or cache warmup, not as the main production boot path.
-- In `handlers.mode=callable`, discovery includes plain classes only when they have a method-level route attribute; irrelevant plain classes are skipped. Explicit `classes` entries remain strict and must be PSR-15 handlers unless they define method routes in callable mode.
-- Automatic discovery skips abstract classes in both modes and both strategies. Concrete subclasses can expose inherited attributed methods. Explicit `classes` may still name an abstract class when the container binds that service ID to a concrete implementation; classes with private constructors are also allowed when a factory supplies them.
+- Discovery keeps non-abstract PSR-15 classes (request handlers or middleware); plain classes are skipped (a plain class listed explicitly in `classes` fails extraction). Route attributes are read from the class itself and are not inherited, so repeat them on each concrete class.
+- Explicit `classes` may still name an abstract class when the container binds that service ID to a concrete implementation; classes with private constructors are also allowed when a factory supplies them.
 - `strategy=token` parses PHP files without requiring PSR-4 path mappings.
-- `strategy=psr4` resolves class names from configured `discovery.psr4.mappings`; when `fallback_to_token=true`, files that cannot be mapped are parsed with the token strategy.
+- `strategy=psr4` resolves class names from `discovery.psr4.mappings`, written as `namespace => path` exactly as in Composer `autoload.psr-4` (a trailing `\` on the namespace and a trailing `/` on the path are accepted). Files under `discovery.paths` that no mapping covers are skipped, as Composer does; use `strategy=token` if you need them scanned. A file is kept only when it declares the class its path maps to, so non-class files under a mapping (`bootstrap.php`, `functions.php`) are never included. That check tokenizes each mapped file, so without the compiled cache `psr4` costs about as much as `token`; narrowing `discovery.paths` to the directories that hold handlers keeps uncached boots fast. Mapping paths are compared with the discovered file paths as written, so write `discovery.paths` and mapping paths in the same form (`./src` and `src` never match); relative paths are relative to the working directory. With overlapping mappings, the longest path wins. An invalid mapping entry throws `InvalidConfigurationException`: a key that is not a valid namespace (typically a 1.x `path => namespace` entry such as `'src/Foo' => 'App\Foo'`; swap key and value), two namespaces mapped to the same path, or a mapping path that is neither inside nor around any `discovery.paths` entry (such as a 1.x `'src' => 'App'`, or `./src` against `src`).
 
 ## Compiled Cache Behavior
 
@@ -233,62 +231,13 @@ In RoadRunner/Swoole-style runtimes, reload workers after a newly warmed artifac
 
 With `opcache.validate_timestamps=0`, PHP-FPM keeps serving its cached copy of an artifact that the CLI warmup rewrote at the same path: opcache is per SAPI, so the warmup's invalidation does not reach PHP-FPM. Warm into a new, release-specific path, or reload PHP-FPM (or invalidate the path inside it) after warmup.
 
-## Upgrading from `0.1.x`
-
-`1.0.0` stabilizes the current production-oriented configuration model. Review these changes if your application started on an older `0.1.x` release:
-
-- Custom attribute modifiers now use `Sirix\Mezzio\Routing\Contracts\RouteAttributeModifierInterface` from `sirix/mezzio-routing-contracts`. Replace the old `Sirix\Mezzio\Routing\Attributes\Contract\RouteAttributeModifierInterface` namespace.
-- Compiled route cache is configured with `routing_attributes.cache.enabled` and `routing_attributes.cache.file`. Legacy cache keys such as `mode`, `backend`, `strict`, and `write_fail_strategy` are no longer supported.
-- Discovery class-map cache configuration was removed. Use compiled route cache plus explicit `classes` for production, and enable discovery mainly for development or cache warmup.
-- Optional CLI integrations are optional dependencies. Install `laminas/laminas-cli` and `symfony/console` when you want package commands registered automatically, and install `mezzio/mezzio-tooling` only for upstream route-list integration.
-- Cache writes are best-effort at runtime and can be disabled with `cache.write_on_miss=false`. During deployment, run `routing-attributes:cache:warmup` and treat a non-zero exit as a deploy failure before activating the release.
-
 ## Basic Usage
 
-Response examples use `Laminas\Diactoros\Response\JsonResponse`; install `laminas/laminas-diactoros` if it is not already available, or substitute your application's PSR-7 response implementation. Register each example handler as a container service and add it to `routing_attributes.classes` (or discovery). The two `PingHandler` examples below are alternatives.
+Response examples use `Laminas\Diactoros\Response\JsonResponse`; install `laminas/laminas-diactoros` if it is not already available, or substitute your application's PSR-7 response implementation. Register each example handler as a container service and add it to `routing_attributes.classes` (or discovery).
 
 Attribute routes are registered by a delegator when the container creates `Mezzio\Router\RouteCollector`, so they are added **before** the routes in `config/routes.php`. A router that picks the first registered match among overlapping patterns therefore prefers the attribute route, and a `config/routes.php` entry that repeats an attribute route's name, or path and method, is rejected by Mezzio's duplicate-route detection (enabled by default). `duplicate_strategy` only resolves duplicates among attribute routes, not clashes with `config/routes.php`.
 
-Method-level attribute:
-
-```php
-use Laminas\Diactoros\Response\JsonResponse;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Server\RequestHandlerInterface;
-use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
-
-final class PingHandler implements RequestHandlerInterface
-{
-    #[Get('/ping', name: 'ping')]
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        return new JsonResponse(['ping' => 'pong']);
-    }
-}
-```
-
-### Callable Handler Methods
-
-With `handlers.mode=callable`, a method route may accept the request alone or also receive the downstream handler. The invoker always supplies both arguments, so a declared second parameter (or a variadic parameter that captures it) must accept `RequestHandlerInterface`; untyped, `mixed`, `object`, and compatible union/intersection types are supported. Further declared parameters are allowed only when optional and receive their default values.
-
-```php
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Psr\Http\Server\RequestHandlerInterface;
-use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
-
-final class ReportAction
-{
-    #[Get('/report')]
-    public function index(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
-    {
-        return $handler->handle($request);
-    }
-}
-```
-
-Class-level attribute:
+Route attributes go on the class of a PSR-15 request handler or middleware. A request handler route is dispatched to `handle()`, a middleware route to `process()`; a class implementing both uses `handle()`. A route attribute on any method fails route extraction with `InvalidRouteDefinitionException`.
 
 ```php
 use Laminas\Diactoros\Response\JsonResponse;
@@ -340,39 +289,29 @@ final readonly class RequireTenant implements RouteAttributeModifierInterface
 
 Usage with route attributes:
 
-This plain `OrdersHandler` requires `routing_attributes.handlers.mode=callable`. Register `OrdersHandler::class` and `Acme\Middleware\RequireTenantMiddleware::class` as container services, and include the handler in `routing_attributes.classes` or discovery.
+Register `OrdersHandler::class` and `Acme\Middleware\RequireTenantMiddleware::class` as container services, and include the handler in `routing_attributes.classes` or discovery.
 
 ```php
 use Acme\Routing\Attribute\RequireTenant;
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
+#[Get('/orders', name: 'orders.list')]
 #[RequireTenant('x-tenant-id')]
-final class OrdersHandler
+final class OrdersHandler implements RequestHandlerInterface
 {
-    #[Get('/orders', name: 'orders.list')]
     #[RequireTenant('x-org-id')]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         return new JsonResponse(['orders' => []]);
     }
 }
 ```
 
-For example, the routing configuration for that handler is:
-
-```php
-return [
-    'routing_attributes' => [
-        'classes' => [OrdersHandler::class],
-        'handlers' => ['mode' => 'callable'],
-    ],
-];
-```
-
-`RequireTenantMiddleware` is application-provided: the attribute only adds middleware and options, and does not itself validate a tenant or grant authorization. The method modifier's `tenant_header` option overrides the class modifier's value; propagation of options to a request depends on the router as described below.
+`RequireTenantMiddleware` is application-provided: the attribute only adds middleware and options, and does not itself validate a tenant or grant authorization. The `handle()` modifier's `tenant_header` option overrides the class modifier's value; propagation of options to a request depends on the router as described below.
 
 ### Repeatable Aggregating Modifiers
 
@@ -381,56 +320,30 @@ return [
 - `mergeDefaults(array $defaults): array`, which receives defaults accumulated by earlier modifiers and returns the next defaults value;
 - `getUniqueMiddleware(): array`, a map from a non-empty stable identity key to a middleware service ID or `MiddlewareSpecification`.
 
-For an aggregating modifier, put its route-option accumulation in `mergeDefaults()`; its legacy `getDefaults()` result is not shallow-merged. Class modifiers are processed before method modifiers (for a class-level route, the modifiers of its handler method), and declaration order is retained within each target. A repeated identity key with the same normalized service or `MiddlewareSpecification::signature()` adds one middleware entry. `signature()` is the canonical, collision-free identity of a specification's service, factory, and arguments. A repeated key that identifies different middleware fails route extraction, rather than choosing one silently. Service IDs and `MiddlewareSpecification` values are different identities even if their textual values resemble each other.
+For an aggregating modifier, put its route-option accumulation in `mergeDefaults()`; its legacy `getDefaults()` result is not shallow-merged. Class modifiers are processed before the modifiers of the handler method (`handle()` or `process()`), and declaration order is retained within each target. A repeated identity key with the same normalized service or `MiddlewareSpecification::signature()` adds one middleware entry. `signature()` is the canonical, collision-free identity of a specification's service, factory, and arguments. A repeated key that identifies different middleware fails route extraction, rather than choosing one silently. Service IDs and `MiddlewareSpecification` values are different identities even if their textual values resemble each other.
 
 This behavior is deliberately opt-in: existing `RouteAttributeModifierInterface` implementations keep their shallow default merge and may still add duplicate middleware entries. Middleware remains lazy; extraction, registration, and cache warmup do not resolve middleware or handler services.
 
-This package requires `sirix/mezzio-routing-contracts ^1.2.1`, which exposes this interface and the canonical specification identity. Automatic multi-`MapRequest` integration requires a compatible `sirix/mezzio-valinor-request-mapper ^3.0`; mapper 3.0 has not yet been released.
+This package requires `sirix/mezzio-routing-contracts ^1.3`, which exposes this interface and the canonical specification identity. Automatic multi-`MapRequest` integration requires a compatible `sirix/mezzio-valinor-request-mapper ^3.0`; mapper 3.0 has not yet been released.
 
-### Combining Class and Method Attributes
+### Middleware Order and Modifier Merging
 
-If any method routes exist, class-level route attributes supply shared prefixes and middleware; they do not create standalone routes. Multiple class prefixes are concatenated in declaration order, not expanded into alternative routes:
+For a route, incoming middleware runs in this order:
 
-```php
-use Laminas\Diactoros\Response\JsonResponse;
-use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\ServerRequestInterface;
-use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
-use Sirix\Mezzio\Routing\Attributes\Attribute\Post;
+1. Middleware from the route attribute (`middleware: [...]`), in declaration order.
+2. Middleware from the class modifier attributes, then from the modifier attributes on `handle()` (or `process()` for middleware), ordered by [`modifier_priorities`](#ordering-modifier-middleware) (higher first); equal or unconfigured priorities keep class-before-method declaration order.
+3. The handler (or middleware) itself.
 
-#[Post('/api/', name: 'unused.class.name')]
-#[Get('v1/')]
-final class VersionedOrdersHandler
-{
-    #[Get('/orders', name: 'orders.list')]
-    public function index(ServerRequestInterface $request): ResponseInterface
-    {
-        return new JsonResponse(['orders' => []]);
-    }
-}
-```
+A class may carry several route attributes; each one produces its own route sharing the same modifiers. Order within each middleware array is preserved. A modifier class may override its own defaults: a modifier on `handle()`/`process()` overrides the same modifier class on the class, and a later repeated modifier overrides an earlier one on the same target. Two different modifier classes that write the same default key on one route fail route extraction with `InvalidRouteDefinitionException`. Duplicate middleware entries remain separate pipeline entries.
 
-Register this class as a container service and a route class with `handlers.mode=callable`. The result is one `GET /api/v1/orders` route named `orders.list`. Class-level HTTP methods and names are ignored when those attributes are prefixes; the method attribute supplies the route's methods and name (or Mezzio generates a name when it is omitted).
-
-Surrounding whitespace is trimmed from paths and an empty path is invalid. A class prefix of exactly `/` is skipped. Prefix boundaries lose leading/trailing slashes, and leading slashes on the method path are removed when joining a non-empty prefix. A method path `/` under `/api/` becomes `/api/`; a method path `orders/` becomes `/api/orders/` and retains its trailing slash. If all prefixes are `/`, the method path is retained after whitespace trimming. Without a non-empty prefix, no leading slash is added; internal duplicate slashes are not normalized.
-
-For a method route, incoming middleware runs in this order:
-
-1. Middleware from all class route attributes, in declaration order.
-2. Middleware from the method's route attribute.
-3. Middleware from class and method modifier attributes, ordered by [`modifier_priorities`](#ordering-modifier-middleware) (higher first); equal or unconfigured priorities keep class-before-method declaration order.
-4. The handler method.
-
-Order within each middleware array is preserved. A modifier class may override its own defaults: a method-level modifier overrides the same modifier class on the class, and a later repeated modifier overrides an earlier one on the same target. Two different modifier classes that write the same default key on one route fail route extraction with `InvalidRouteDefinitionException`. Duplicate middleware entries remain separate pipeline entries.
-
-Inherited attributed methods remain routable on a concrete subclass and use that subclass's service ID. An override replaces the inherited method, so repeat its route/modifier attributes if it should remain routable. Class-level route and modifier attributes are read from the selected class, not inherited from its parent; inherited method modifiers are still read from the inherited method.
+Route and modifier attributes on the class are read from the selected class and are not inherited from its parent (PHP does not inherit class attributes into reflection of the child). Modifiers on an inherited `handle()` are still read; a method that overrides it must repeat them. A modifier attribute on any other method of a route class (inherited and trait methods count too), including `process()` of a class that implements both PSR-15 interfaces, fails route extraction with `InvalidRouteDefinitionException`.
 
 ### Ordering Modifier Middleware
 
 By default, modifier middleware runs in declaration order, so a route's behavior depends on how its attributes are arranged. An application can fix the order with `routing_attributes.modifier_priorities`, a map from modifier class name to integer:
 
 - a higher number runs earlier; a modifier class that is not listed has priority `0`;
-- equal priorities keep declaration order (class before method, top to bottom, and the order inside one modifier's `getMiddleware()`);
+- equal priorities keep declaration order (class before handler method, top to bottom, and the order inside one modifier's `getMiddleware()`);
 - an aggregating modifier's unique middleware uses that modifier's priority;
 - classes are matched by exact name (a leading `\` is ignored); configured classes do not have to be installed;
 - middleware declared in route attributes (`middleware: [...]`) still runs first, and route defaults are not affected;
@@ -499,12 +412,13 @@ The `getDefaults()` method supplies Mezzio route options. Whether these options 
 
 Example with an optional parameter using `sirix/mezzio-radixrouter` 3.2.3+:
 
-Configure the Radix adapter as your application's `Mezzio\Router\RouterInterface`, register `ExportHandler::class` in the container and route class list, and set `routing_attributes.handlers.mode=callable`. This example uses `Laminas\Diactoros\Response\JsonResponse` (install `laminas/laminas-diactoros` if your application uses another response implementation).
+Configure the Radix adapter as your application's `Mezzio\Router\RouterInterface`, and register `ExportHandler::class` in the container and the route class list. This example uses `Laminas\Diactoros\Response\JsonResponse` (install `laminas/laminas-diactoros` if your application uses another response implementation).
 
 ```php
 use Laminas\Diactoros\Response\JsonResponse;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
+use Psr\Http\Server\RequestHandlerInterface;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 use Sirix\Mezzio\Routing\Contracts\RouteAttributeModifierInterface;
 
@@ -524,11 +438,11 @@ final readonly class DefaultFormat implements RouteAttributeModifierInterface
     }
 }
 
-final class ExportHandler
+#[Get('/export/:format?')]
+#[DefaultFormat('json')]
+final class ExportHandler implements RequestHandlerInterface
 {
-    #[Get('/export/:format?')]
-    #[DefaultFormat('json')]
-    public function __invoke(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         $format = $request->getAttribute('format');
 
@@ -539,8 +453,8 @@ final class ExportHandler
 
 Notes:
 
-- class-level and method-level modifiers are merged for method routes; a class-level route merges class modifiers with those of its handler method (`handle()`, or `process()` for middleware);
-- a modifier class may override its own keys (method-level over class-level, later over earlier on one target);
+- a route merges the class modifiers with those of its handler method (`handle()`, or `process()` for middleware);
+- a modifier class may override its own keys (handler method over class, later over earlier on one target);
 - two different modifier classes writing the same key on one route fail route extraction with `InvalidRouteDefinitionException`; aggregating modifiers may transform accumulated defaults in `mergeDefaults()`, but a key they add cannot be overwritten by a different plain modifier;
 - prefix package-owned option keys with a package namespace (for example, `acme.tenant.header`); keep bare names only for router placeholder defaults such as `format` above;
 - middleware from modifiers is appended after middleware declared in `Route`/`Get` attributes.
@@ -552,6 +466,43 @@ Notes:
 Integration tests exercise real `ServiceManager`, `RouteCollector`, routing and dispatch middleware with the Radix adapter in both uncached and prewarmed modes. Registration and warmup do not instantiate route services. On the first request, each lazy middleware wrapper resolves its service or specification factory result once and reuses it on subsequent requests; ServiceManager sharing also applies to service instances. Middleware must keep request-specific state in the request or local variables. Each pipeline invocation receives the current downstream handler, including when middleware invokes it more than once.
 
 Routes with the same handler service, handler method, and middleware stack can share one pipeline, even when their paths differ. Resolved instances live as long as their lazy wrappers, including across requests in long-running workers; container non-sharing settings do not cause an already-resolved wrapper to fetch a fresh instance. Keep handlers and middleware free of stored per-request state, including tenant identity, authorization decisions, and request/response objects.
+
+## Route Table
+
+`Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver` is registered in the container. `resolve()` returns a `list<RouteDefinition>`: the configured `classes` plus discovered classes, extracted and passed through `duplicate_strategy`. It never reads or writes the compiled cache and does not instantiate handlers. Each `RouteDefinition` exposes the readonly properties `path`, `methods`, `handlerService`, `handlerMethod` (`handle` or `process`), `middlewareServices`, `name`, and `defaults`. Use it, for example, to assert in a test that every route carries the middleware your application requires:
+
+```php
+use PHPUnit\Framework\TestCase;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
+
+final class RouteTableTest extends TestCase
+{
+    public function testEveryRouteHasMiddleware(): void
+    {
+        $container = require __DIR__ . '/../config/container.php';
+        $routes = $container->get(RouteDefinitionResolver::class)->resolve();
+
+        self::assertNotSame([], $routes);
+
+        foreach ($routes as $route) {
+            self::assertNotSame([], $route->middlewareServices, $route->path);
+        }
+    }
+}
+```
+
+## Upgrading to 2.0
+
+2.0 supports route attributes on PSR-15 classes only. Review these changes:
+
+- **Method routes became class routes.** Move the route attribute from the method to the class, and make the routed method `handle()` of a `RequestHandlerInterface` (or `process()` of a `MiddlewareInterface`). Modifier attributes on `handle()`/`process()` keep working; a modifier on any other method (for example on a former action method, or on `process()` of a class that is also a request handler) now fails extraction. A route attribute on any method now fails extraction with `InvalidRouteDefinitionException`. Plain (non-PSR-15) classes are no longer supported: discovery skips them, while a plain class listed explicitly in `classes` fails extraction.
+- **Inherited method routes fail.** In 1.x a method route declared on a parent or abstract class was inherited by its children. In 2.0 that fails extraction; put the route attribute on each concrete PSR-15 class (PHP does not inherit class attributes).
+- **Delete removed config keys.** `routing_attributes.handlers` and `routing_attributes.discovery.psr4.fallback_to_token` now throw `InvalidConfigurationException` whenever present, whatever the value. The 0.x options (`lazy_service_resolution`, `discovery.class_map_cache`, `cache.mode`, `cache.backend`, `cache.strict`, `cache.write_fail_strategy`) are now simply ignored.
+- **PSR-4 mappings are `namespace => path`**, as in Composer `autoload.psr-4`. Configs already written that way start working. Swap key and value in **every** mapping written for 1.x (`path => namespace`). With `strategy=psr4` validation rejects a key that cannot be a namespace (`'src/Foo' => 'App\Foo'`) and a mapping path that shares no directory with `discovery.paths` (`'src' => 'App'` with `paths: ['src']`), so most unswapped entries fail at boot; an entry whose value happens to name a directory inside `discovery.paths` still passes, so check `routing-attributes:routes:list` after upgrading. Two namespaces mapped to the same path are also rejected. Files that no mapping covers are skipped (use `strategy=token` to scan them). Write `discovery.paths` and the mapping paths in the same form (`./src` and `src` never match); relative paths are relative to the working directory.
+- **CLI.** `mezzio:routes:list` is no longer registered by this package when `mezzio/mezzio-tooling` is absent; use `routing-attributes:routes:list`. Without a tooling config loader it loads `config/routes.php` relative to the working directory.
+- **Removed internals.** `AttributeRouteProvider::DUPLICATE_STRATEGY_*`, the deprecated `RouteMiddlewareDisplayResolver` constant, the deprecated config parsers, the legacy modifier bridge, `MethodInvokerMiddleware`, and `MethodSignatureValidator`. `ServiceMiddlewareResolver` is no longer a container service.
+- **Dependencies.** `mezzio/mezzio-router` `^4.1`, `psr/http-message` `^2.0`, `psr/container` `^2.0`, `sirix/mezzio-routing-contracts` `^1.3`.
+- **Warm the cache** with `routing-attributes:cache:warmup` after upgrading: the package version is part of the artifact fingerprint, so existing artifacts are treated as a miss.
 
 ## Benchmarks
 

@@ -16,6 +16,7 @@ use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\RouteCacheWarmer;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use SirixTest\Mezzio\Routing\Attributes\TestMiddleware;
 use Symfony\Component\Console\Tester\CommandTester;
 
@@ -66,9 +67,7 @@ final class WarmRouteCacheCommandTest extends TestCase
         ;
         $warmer = new RouteCacheWarmer(
             $config,
-            $extractor,
-            new DuplicateRouteResolver('throw'),
-            new NullDiscoveredClassesResolver(),
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $config->classes),
             new CompiledRouteRegistrarCache(
                 $this->cacheFile,
                 new RouteCacheGenerator(),
@@ -116,9 +115,7 @@ final class WarmRouteCacheCommandTest extends TestCase
         ;
         $warmer = new RouteCacheWarmer(
             $config,
-            $extractor,
-            new DuplicateRouteResolver('throw'),
-            new NullDiscoveredClassesResolver(),
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $config->classes),
             new CompiledRouteRegistrarCache(
                 $this->cacheFile,
                 new RouteCacheGenerator(),
@@ -198,9 +195,7 @@ final class WarmRouteCacheCommandTest extends TestCase
     {
         return new RouteCacheWarmer(
             $config,
-            $extractor,
-            new DuplicateRouteResolver('throw'),
-            new NullDiscoveredClassesResolver(),
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $config->classes),
             new CompiledRouteRegistrarCache(
                 (string) $config->cacheFile,
                 new RouteCacheGenerator(),

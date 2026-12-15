@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Sirix\Mezzio\Routing\Attributes\Extractor;
 
 use ReflectionClass;
-use ReflectionMethod;
-use Sirix\Mezzio\Routing\Attributes\Attribute\Route;
+use Sirix\Mezzio\Routing\Attributes\Exception\InvalidRouteDefinitionException;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
 
+/**
+ * @internal
+ */
 final readonly class AttributeRouteExtractor implements AttributeRouteExtractorInterface
 {
     public function __construct(
@@ -30,49 +32,15 @@ final readonly class AttributeRouteExtractor implements AttributeRouteExtractorI
             $this->classEligibilityValidator->assertClassExists($className, $index);
 
             /** @var class-string<object> $className */
-            $reflection   = new ReflectionClass($className);
-            $classRoutes  = $this->routeAttributeReader->forReflection($reflection);
-            $methodRoutes = [];
-
-            /** @var list<array{method: ReflectionMethod, attributes: list<Route>}> $methodsWithRouteAttributes */
-            $methodsWithRouteAttributes = [];
+            $reflection = new ReflectionClass($className);
 
             foreach ($reflection->getMethods() as $method) {
-                $methodAttributes = $this->routeAttributeReader->forReflection($method);
-                if ([] === $methodAttributes) {
-                    continue;
-                }
-
-                $methodsWithRouteAttributes[] = [
-                    'method'     => $method,
-                    'attributes' => $methodAttributes,
-                ];
-            }
-
-            $this->classEligibilityValidator->assertMiddlewareClass($className, [] !== $methodsWithRouteAttributes);
-            $classModifiers = [] !== $methodsWithRouteAttributes
-                ? $this->routeDefinitionBuilder->collectClassModifierCollection($reflection, $className)
-                : null;
-
-            foreach ($methodsWithRouteAttributes as $entry) {
-                foreach ($this->routeDefinitionBuilder->buildForMethodWithAttributes(
-                    $entry['method'],
-                    $className,
-                    $classRoutes,
-                    $entry['attributes'],
-                    $classModifiers
-                ) as $route) {
-                    $methodRoutes[] = $route;
+                if ($this->routeAttributeReader->hasRouteAttributes($method)) {
+                    throw InvalidRouteDefinitionException::methodRouteNotSupported($method->class, $method->getName());
                 }
             }
 
-            if ([] !== $methodRoutes) {
-                foreach ($methodRoutes as $route) {
-                    $routes[] = $route;
-                }
-
-                continue;
-            }
+            $this->classEligibilityValidator->assertMiddlewareClass($className);
 
             foreach ($this->routeDefinitionBuilder->buildForClass($reflection, $className) as $route) {
                 $routes[] = $route;

@@ -16,6 +16,9 @@ use function is_string;
 use function lstat;
 use function str_starts_with;
 
+/**
+ * @internal
+ */
 final class RouteCacheLoader
 {
     /** @var array<string, array{payload: array{register: callable}}> */

@@ -21,6 +21,9 @@ use function is_array;
 use function is_scalar;
 use function var_export;
 
+/**
+ * @internal
+ */
 final readonly class RouteCacheGenerator
 {
     public const int FORMAT_VERSION = 2;

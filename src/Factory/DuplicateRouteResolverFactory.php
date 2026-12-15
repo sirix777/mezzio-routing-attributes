@@ -9,6 +9,9 @@ use Psr\Log\LoggerInterface;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 
+/**
+ * @internal
+ */
 final class DuplicateRouteResolverFactory
 {
     public function __invoke(ContainerInterface $container): DuplicateRouteResolver

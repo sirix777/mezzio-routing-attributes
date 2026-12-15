@@ -12,6 +12,9 @@ use Psr\Container\ContainerInterface;
 use function file_exists;
 use function interface_exists;
 
+/**
+ * @internal
+ */
 final class ListRoutesCommandFactory
 {
     /** @noRector StringClassNameToClassConstantRector */

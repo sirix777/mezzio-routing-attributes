@@ -10,6 +10,9 @@ use function array_map;
 use function implode;
 
 /** @internal */
+/**
+ * @internal
+ */
 final class RouteMiddlewareDisplay
 {
     public const string ROUTE_OPTION_MIDDLEWARE_DISPLAY = 'sirix_routing_attributes.middleware_display';

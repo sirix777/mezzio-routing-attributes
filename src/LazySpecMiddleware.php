@@ -15,6 +15,9 @@ use Sirix\Mezzio\Routing\Contracts\MiddlewareSpecification;
 
 use function get_debug_type;
 
+/**
+ * @internal
+ */
 final class LazySpecMiddleware implements MiddlewareInterface
 {
     private ?MiddlewareInterface $resolved = null;

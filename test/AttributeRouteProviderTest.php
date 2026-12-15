@@ -21,12 +21,14 @@ use Sirix\Mezzio\Routing\Attributes\Cache\RouteCacheStorage;
 use Sirix\Mezzio\Routing\Attributes\Cache\RouteRegistrarCacheInterface;
 use Sirix\Mezzio\Routing\Attributes\CompiledRouteRegistrarCache;
 use Sirix\Mezzio\Routing\Attributes\Discovery\DiscoveredClassesResolverInterface;
+use Sirix\Mezzio\Routing\Attributes\Discovery\NullDiscoveredClassesResolver;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Exception\DuplicateRouteDefinitionException;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidServiceDefinitionException;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\InMemoryContainer;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\RecordingRouteCollector;
@@ -577,63 +579,6 @@ final class AttributeRouteProviderTest extends TestCase
         $provider->registerRoutes($collector);
     }
 
-    public function testInvokesPublicMethodOnPlainServiceClass(): void
-    {
-        $container       = $this->createMock(ContainerInterface::class);
-        $extractor       = $this->createMock(AttributeRouteExtractorInterface::class);
-        $collector       = $this->createMock(RouteCollectorInterface::class);
-        $request         = $this->createStub(ServerRequestInterface::class);
-        $response        = $this->createStub(ResponseInterface::class);
-        $fallbackHandler = new class implements RequestHandlerInterface {
-            public function handle(ServerRequestInterface $request): ResponseInterface
-            {
-                throw new RuntimeException('Pipeline should not delegate in this test.');
-            }
-        };
-        $service = new readonly class($response) {
-            public function __construct(private ResponseInterface $response) {}
-
-            public function index(ServerRequestInterface $request): ResponseInterface
-            {
-                return $this->response;
-            }
-        };
-
-        $extractor
-            ->expects(self::once())
-            ->method('extract')
-            ->with([TestRequestHandler::class])
-            ->willReturn([
-                new RouteDefinition('/callable', ['GET'], 'callable.service', 'index', [], 'callable.route'),
-            ])
-        ;
-
-        $container
-            ->expects(self::once())
-            ->method('get')
-            ->with('callable.service')
-            ->willReturn($service)
-        ;
-
-        $collector
-            ->expects(self::once())
-            ->method('route')
-            ->willReturnCallback(static function(
-                string $path,
-                MiddlewareInterface $middleware,
-                ?array $methods,
-                ?string $name
-            ) use ($request, $fallbackHandler, $response): Route {
-                self::assertSame($response, $middleware->process($request, $fallbackHandler));
-
-                return new Route('/callable', $middleware, ['GET'], 'callable.route');
-            })
-        ;
-
-        $provider = $this->createProvider($container, $extractor, [TestRequestHandler::class]);
-        $provider->registerRoutes($collector);
-    }
-
     public function testAppliesRouteDefaultsToRouteOptions(): void
     {
         $container       = $this->createStub(ContainerInterface::class);
@@ -744,12 +689,9 @@ final class AttributeRouteProviderTest extends TestCase
         $discovery->expects(self::never())->method('resolve');
 
         $provider = new AttributeRouteProvider(
-            $extractor,
-            [],
-            new DuplicateRouteResolver(),
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver(), $discovery, []),
             new MiddlewarePipelineFactory(new InMemoryContainer([]), new ServiceMiddlewareResolver()),
-            $cache,
-            $discovery
+            $cache
         );
 
         $provider->registerRoutes(new RecordingRouteCollector());
@@ -774,9 +716,7 @@ final class AttributeRouteProviderTest extends TestCase
             ]);
         });
         $provider = new AttributeRouteProvider(
-            $extractor,
-            [],
-            new DuplicateRouteResolver(),
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver(), new NullDiscoveredClassesResolver(), []),
             new MiddlewarePipelineFactory(new InMemoryContainer([]), new ServiceMiddlewareResolver()),
             $cache
         );
@@ -811,12 +751,9 @@ final class AttributeRouteProviderTest extends TestCase
         ;
 
         $provider = new AttributeRouteProvider(
-            $extractor,
-            [],
-            new DuplicateRouteResolver(),
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver(), $discovery, []),
             new MiddlewarePipelineFactory(new InMemoryContainer([]), new ServiceMiddlewareResolver()),
-            new NullRouteRegistrarCache(),
-            $discovery
+            new NullRouteRegistrarCache()
         );
 
         $collector = new RecordingRouteCollector();
@@ -848,12 +785,9 @@ final class AttributeRouteProviderTest extends TestCase
         ;
 
         $provider = new AttributeRouteProvider(
-            $extractor,
-            [],
-            new DuplicateRouteResolver(),
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver(), $discovery, []),
             new MiddlewarePipelineFactory(new InMemoryContainer([]), new ServiceMiddlewareResolver()),
-            $this->createCompiledCache($cacheFile),
-            $discovery
+            $this->createCompiledCache($cacheFile)
         );
 
         $collector = new RecordingRouteCollector();
@@ -904,12 +838,10 @@ final class AttributeRouteProviderTest extends TestCase
 
         $collector = new RecordingRouteCollector();
         (new AttributeRouteProvider(
-            $this->singleRouteExtractor(),
-            [TestMiddleware::class],
-            new DuplicateRouteResolver(),
+            new RouteDefinitionResolver($this->singleRouteExtractor(), new DuplicateRouteResolver(), new NullDiscoveredClassesResolver(), [TestMiddleware::class]),
             new MiddlewarePipelineFactory($this->createStub(ContainerInterface::class), new ServiceMiddlewareResolver()),
             $cache,
-            writeOnMiss: false,
+            writeOnMiss: false
         ))->registerRoutes($collector);
 
         self::assertSame(['test.route'], array_map(static fn (Route $route): string => $route->getName(), $collector->getRoutes()));
@@ -923,11 +855,9 @@ final class AttributeRouteProviderTest extends TestCase
 
         $collector = new RecordingRouteCollector();
         (new AttributeRouteProvider(
-            $this->singleRouteExtractor(),
-            [TestMiddleware::class],
-            new DuplicateRouteResolver(),
+            new RouteDefinitionResolver($this->singleRouteExtractor(), new DuplicateRouteResolver(), new NullDiscoveredClassesResolver(), [TestMiddleware::class]),
             new MiddlewarePipelineFactory($this->createStub(ContainerInterface::class), new ServiceMiddlewareResolver()),
-            $cache,
+            $cache
         ))->registerRoutes($collector);
 
         self::assertSame(['test.route'], array_map(static fn (Route $route): string => $route->getName(), $collector->getRoutes()));
@@ -955,9 +885,7 @@ final class AttributeRouteProviderTest extends TestCase
         ?CompiledRouteRegistrarCache $routeRegistrarCache = null
     ): AttributeRouteProvider {
         return new AttributeRouteProvider(
-            $extractor,
-            $classes,
-            new DuplicateRouteResolver($duplicateStrategy),
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver($duplicateStrategy), new NullDiscoveredClassesResolver(), $classes),
             new MiddlewarePipelineFactory($container, new ServiceMiddlewareResolver()),
             $routeRegistrarCache ?? new NullRouteRegistrarCache()
         );

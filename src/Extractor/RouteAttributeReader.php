@@ -9,14 +9,26 @@ use ReflectionClass;
 use ReflectionMethod;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Route;
 
+/**
+ * @internal
+ */
 final class RouteAttributeReader
 {
     /**
-     * @param ReflectionClass<object>|ReflectionMethod $reflection
+     * Does not instantiate the attributes, so a route attribute on a method is detected
+     * before PHP rejects its target.
+     */
+    public function hasRouteAttributes(ReflectionMethod $method): bool
+    {
+        return [] !== $method->getAttributes(Route::class, ReflectionAttribute::IS_INSTANCEOF);
+    }
+
+    /**
+     * @param ReflectionClass<object> $reflection
      *
      * @return list<Route>
      */
-    public function forReflection(ReflectionClass|ReflectionMethod $reflection): array
+    public function forReflection(ReflectionClass $reflection): array
     {
         $attributes = [];
 

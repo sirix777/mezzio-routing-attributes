@@ -20,12 +20,12 @@ use Sirix\Mezzio\Routing\Attributes\Discovery\NullDiscoveredClassesResolver;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractor;
 use Sirix\Mezzio\Routing\Attributes\Extractor\ClassEligibilityValidator;
-use Sirix\Mezzio\Routing\Attributes\Extractor\MethodSignatureValidator;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteAttributeReader;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteCacheWarmer;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\BothInterfacesHandler;
 use SirixTest\Mezzio\Routing\Attributes\Integration\Fixture\PlainRequestHandler;
@@ -46,9 +46,9 @@ final class EntrypointCacheTest extends TestCase
     {
         $file      = sys_get_temp_dir() . '/entrypoint-' . uniqid('', true) . '.php';
         $extractor = new AttributeRouteExtractor(
-            new ClassEligibilityValidator(false),
+            new ClassEligibilityValidator(),
             new RouteAttributeReader(),
-            new RouteDefinitionBuilder(new RouteAttributeReader(), new MethodSignatureValidator(), new RouteDataNormalizer())
+            new RouteDefinitionBuilder(new RouteAttributeReader(), new RouteDataNormalizer())
         );
         $cache = $cached
             ? new CompiledRouteRegistrarCache($file, new RouteCacheGenerator(), new RouteCacheStorage(), new RouteCacheLoader())
@@ -67,13 +67,11 @@ final class EntrypointCacheTest extends TestCase
                     'routing_attributes' => [
                         'classes' => [$class],
                     ],
-                ]), $extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $cache);
+                ]), new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), [$class]), $cache);
                 self::assertTrue($warmer->warm());
             }
             $provider  = new AttributeRouteProvider(
-                $extractor,
-                [$class],
-                new DuplicateRouteResolver('throw'),
+                new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), [$class]),
                 new MiddlewarePipelineFactory($container, new ServiceMiddlewareResolver()),
                 $cache
             );

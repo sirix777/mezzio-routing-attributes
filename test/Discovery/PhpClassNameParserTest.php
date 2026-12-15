@@ -56,6 +56,33 @@ final class PhpClassNameParserTest extends TestCase
         self::assertContains(PingHandler::class, $result);
     }
 
+    public function testNamedArgumentCalledNamespaceIsNotANamespaceDeclaration(): void
+    {
+        $file = $this->tempDir . '/NamedNamespaceArgument.php';
+        file_put_contents($file, <<<'PHP'
+            <?php
+            declare(strict_types=1);
+
+            namespace App\Handler;
+
+            #[Marker(namespace: 'example')]
+            #[Get('/ping')]
+            final class PingHandler
+            {
+                public function handle(): void
+                {
+                    namespace\helper(namespace: 'other');
+                }
+            }
+
+            final class SecondHandler {}
+            PHP);
+
+        $result = (new PhpClassNameParser())->parse($file);
+
+        self::assertSame(['App\Handler\PingHandler', 'App\Handler\SecondHandler'], $result);
+    }
+
     public function testIgnoresAnonymousClass(): void
     {
         $file = $this->tempDir . '/Anonymous.php';

@@ -7,7 +7,6 @@ namespace Sirix\Mezzio\Routing\Attributes\Extractor;
 use ReflectionAttribute;
 use ReflectionClass;
 use ReflectionMethod;
-use Sirix\Mezzio\Routing\Attributes\Attribute\Route;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidRouteDefinitionException;
 use Sirix\Mezzio\Routing\Attributes\RouteDefinition;
 use Sirix\Mezzio\Routing\Contracts\AggregatingRouteAttributeModifierInterface;
@@ -20,58 +19,23 @@ use function array_fill;
 use function array_intersect_key;
 use function count;
 use function is_string;
+use function strcasecmp;
 use function trim;
 use function usort;
 
+/**
+ * @internal
+ */
 final readonly class RouteDefinitionBuilder
 {
-    private ModifierCollectionRegistry $modifierCollectionRegistry;
-
     /**
-     * @param null|ModifierCollectionRegistry $modifierCollectionRegistry deprecated: serves only the legacy
-     *                                                                    collectClassModifiers() tuple bridge; removed in 2.0
-     * @param array<string, int>              $modifierPriorities         modifier class => priority, higher runs earlier
+     * @param array<string, int> $modifierPriorities modifier class => priority, higher runs earlier
      */
     public function __construct(
         private RouteAttributeReader $attributeReader,
-        private MethodSignatureValidator $methodSignatureValidator,
         private RouteDataNormalizer $routeDataNormalizer,
-        ?ModifierCollectionRegistry $modifierCollectionRegistry = null,
         private array $modifierPriorities = []
-    ) {
-        $this->modifierCollectionRegistry = $modifierCollectionRegistry ?? new ModifierCollectionRegistry();
-    }
-
-    /**
-     * @param non-empty-string $className
-     * @param list<Route>      $classRoutes
-     *
-     * @return list<RouteDefinition>
-     */
-    public function buildForMethod(ReflectionMethod $method, string $className, array $classRoutes): array
-    {
-        return $this->buildRouteDefinitions($method, $className, $classRoutes);
-    }
-
-    /**
-     * @param non-empty-string                                                                                    $className
-     * @param list<Route>                                                                                         $classRoutes
-     * @param list<Route>                                                                                         $methodRoutes
-     * @param null|array{list<MiddlewareSpecification|non-empty-string>, array<string, mixed>}|ModifierCollection $classModifiers
-     *                                                                                                                            passing the array tuple from collectClassModifiers() is deprecated and removed in 2.0; pass the
-     *                                                                                                                            ModifierCollection from collectClassModifierCollection()
-     *
-     * @return list<RouteDefinition>
-     */
-    public function buildForMethodWithAttributes(
-        ReflectionMethod $method,
-        string $className,
-        array $classRoutes,
-        array $methodRoutes,
-        array|ModifierCollection|null $classModifiers = null
-    ): array {
-        return $this->buildRouteDefinitions($method, $className, $classRoutes, $methodRoutes, $classModifiers);
-    }
+    ) {}
 
     /**
      * @param ReflectionClass<object> $classReflection
@@ -81,97 +45,33 @@ final readonly class RouteDefinitionBuilder
      */
     public function buildForClass(ReflectionClass $classReflection, string $className): array
     {
-        return $this->buildRouteDefinitions($classReflection, $className);
-    }
-
-    /**
-     * @param ReflectionClass<object> $classReflection
-     * @param non-empty-string        $className
-     *
-     * @return array{list<MiddlewareSpecification|non-empty-string>, array<string, mixed>}
-     *
-     * @deprecated The returned tuple is supported only by a subsequent call to
-     *     buildForMethodWithAttributes() on this builder instance. Use
-     *     collectClassModifierCollection() instead. Removed in 2.0.
-     */
-    public function collectClassModifiers(ReflectionClass $classReflection, string $className): array
-    {
-        $collection = $this->collectClassModifierCollection($classReflection, $className);
-        $this->modifierCollectionRegistry->remember($classReflection, $className, $collection);
-
-        return [$collection->middlewareServices, $collection->defaults];
-    }
-
-    /**
-     * @param ReflectionClass<object> $classReflection
-     * @param non-empty-string        $className
-     */
-    public function collectClassModifierCollection(ReflectionClass $classReflection, string $className): ModifierCollection
-    {
-        return $this->collectModifiers($classReflection, $className);
-    }
-
-    /**
-     * @param ReflectionClass<object>|ReflectionMethod                                                            $reflection
-     * @param non-empty-string                                                                                    $className
-     * @param list<Route>                                                                                         $classRoutes
-     * @param null|list<Route>                                                                                    $preloadedAttributes
-     * @param null|array{list<MiddlewareSpecification|non-empty-string>, array<string, mixed>}|ModifierCollection $preloadedClassModifiers
-     *
-     * @return list<RouteDefinition>
-     */
-    private function buildRouteDefinitions(
-        ReflectionClass|ReflectionMethod $reflection,
-        string $className,
-        array $classRoutes = [],
-        ?array $preloadedAttributes = null,
-        array|ModifierCollection|null $preloadedClassModifiers = null
-    ): array {
         $routes     = [];
-        $attributes = $preloadedAttributes ?? $this->attributeReader->forReflection($reflection);
-        // A target without route attributes registers nothing, so its modifiers must not fail extraction.
+        $attributes = $this->attributeReader->forReflection($classReflection);
+        // A class without route attributes registers nothing, so its modifiers must not fail extraction.
         if ([] === $attributes) {
             return [];
         }
 
-        if ($reflection instanceof ReflectionMethod) {
-            $this->methodSignatureValidator->validate($reflection, $className);
+        // A class-level route is served by its handler method, so that method's modifiers apply after the class ones.
+        $handlerMethod = $this->routeDataNormalizer->resolveClassHandlerMethod($classReflection);
+        // Modifiers apply from the class and the handler method only; anywhere else they would be dropped silently.
+        foreach ($classReflection->getMethods() as $method) {
+            if (0 !== strcasecmp($method->getName(), $handlerMethod)
+                && [] !== $method->getAttributes(RouteAttributeModifierInterface::class, ReflectionAttribute::IS_INSTANCEOF)) {
+                throw InvalidRouteDefinitionException::modifierOnNonHandlerMethod($method->class, $method->getName(), $handlerMethod);
+            }
         }
 
-        $classMiddleware = $this->routeDataNormalizer->normalizeMiddlewareServices(
-            $className,
-            $this->routeDataNormalizer->collectClassMiddleware($classRoutes)
-        );
-
-        if ($reflection instanceof ReflectionMethod) {
-            $classModifiers = $this->normalizeClassModifiers(
-                $preloadedClassModifiers,
-                $reflection->getDeclaringClass(),
-                $className
-            );
-            $modifiers     = $this->collectModifiers($reflection, $className, $classModifiers);
-            $handlerMethod = $reflection->getName();
-        } else {
-            // A class-level route is served by its handler method, so that method's modifiers apply after the class ones.
-            $handlerMethod = $this->routeDataNormalizer->resolveClassHandlerMethod($reflection);
-            $modifiers     = $this->collectModifiers($reflection, $className);
-            // buildForClass() is public, so a direct caller may pass a class without the handler method.
-            if ($reflection->hasMethod($handlerMethod)) {
-                $modifiers = $this->collectModifiers($reflection->getMethod($handlerMethod), $className, $modifiers);
-            }
+        $modifiers     = $this->collectModifiers($classReflection, $className);
+        // buildForClass() is public, so a direct caller may pass a class without the handler method.
+        if ($classReflection->hasMethod($handlerMethod)) {
+            $modifiers = $this->collectModifiers($classReflection->getMethod($handlerMethod), $className, $modifiers);
         }
 
         foreach ($attributes as $route) {
             $path = $this->routeDataNormalizer->normalizePath($className, $route->path);
 
-            if ($reflection instanceof ReflectionMethod && [] !== $classRoutes) {
-                $path = $this->routeDataNormalizer->prependClassPrefixes($className, $path, $classRoutes);
-            }
-
-            $routeMiddleware = [
-                ...$classMiddleware,
-                ...$this->routeDataNormalizer->normalizeMiddlewareServices($className, $route->middleware),
-            ];
+            $routeMiddleware = $this->routeDataNormalizer->normalizeMiddlewareServices($className, $route->middleware);
 
             $routes[] = new RouteDefinition(
                 $path,
@@ -318,28 +218,6 @@ final readonly class RouteDefinitionBuilder
         usort($entries, static fn (array $left, array $right): int => $right[1] <=> $left[1]);
 
         return array_column($entries, 0);
-    }
-
-    /**
-     * @param null|array{list<MiddlewareSpecification|non-empty-string>, array<string, mixed>}|ModifierCollection $preloadedClassModifiers
-     * @param ReflectionClass<object>                                                                             $classReflection
-     * @param non-empty-string                                                                                    $className
-     */
-    private function normalizeClassModifiers(
-        array|ModifierCollection|null $preloadedClassModifiers,
-        ReflectionClass $classReflection,
-        string $className
-    ): ModifierCollection {
-        if ($preloadedClassModifiers instanceof ModifierCollection) {
-            return $preloadedClassModifiers;
-        }
-
-        if (null === $preloadedClassModifiers) {
-            return $this->collectModifiers($classReflection, $className);
-        }
-
-        return $this->modifierCollectionRegistry->find($classReflection, $className, $preloadedClassModifiers)
-            ?? new ModifierCollection($preloadedClassModifiers[0], $preloadedClassModifiers[1], []);
     }
 
     /**

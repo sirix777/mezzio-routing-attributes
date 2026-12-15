@@ -12,35 +12,27 @@ use Sirix\Mezzio\Routing\Contracts\MiddlewareSpecification;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\AggregatingModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\AmbiguousSpecificationSignatureHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\BlankUniqueMiddlewareKeyHandler;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionController;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionInvalidHandlerParameter;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionInvalidIntersectionParameter;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionInvalidReturnType;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionInvalidSignature;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionInvalidUnionReturnType;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionInvalidVariadicHandlerParameter;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionPrivateMethod;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionUnionHandlerParameter;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionVariadicHandlerParameter;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CallableActionWithTrailingOptionalParameter;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingSpecificationUniqueMiddlewareHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingStringAndSpecificationUniqueMiddlewareHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingStringUniqueMiddlewareHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\CountingAttributeModifier;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\DuplicateOrdinaryModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\DuplicateSpecificationUniqueMiddlewareHandler;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\LegacyDefaultsAggregatingModifierHandler;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\InheritedMethodRouteHandler;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MethodRouteOnPsr15Handler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MethodRouteWithClassModifierHandler;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MultiMethodRouteWithClassModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MultipleAggregatingModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\NotMiddleware;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\NumericUniqueMiddlewareKeyHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\PingHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\PingRequestHandler;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\RepeatableMethodRouteWithDirtyClassMiddlewareHandler;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\PlainClassWithMethodRoute;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\RepeatableClassRouteWithClassModifierHandler;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\RouteOnHandleMethodHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\StackedHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\StackFirstMiddleware;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\StackSecondMiddleware;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\UntrimmedMiddlewareHandler;
 use SirixTest\Mezzio\Routing\Attributes\TestAsset\AttributeRouteExtractorBuilder;
 
 final class AttributeRouteExtractorTest extends TestCase
@@ -67,25 +59,51 @@ final class AttributeRouteExtractorTest extends TestCase
         self::assertSame([], $routes[1]->middlewareServices);
     }
 
-    public function testRepeatableMethodRoutesReceiveSameNormalizedClassMiddleware(): void
+    public function testRejectsRouteAttributeOnMethodOfPsr15Class(): void
     {
-        $routes = AttributeRouteExtractorBuilder::create()->extract([
-            RepeatableMethodRouteWithDirtyClassMiddlewareHandler::class,
-        ]);
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage(MethodRouteOnPsr15Handler::class . '::list');
 
-        self::assertCount(2, $routes);
+        AttributeRouteExtractorBuilder::create()->extract([MethodRouteOnPsr15Handler::class]);
+    }
 
-        self::assertSame('/base/extra/one', $routes[0]->path);
-        self::assertSame(
-            ['class.middleware', 'second.class.middleware', 'method.one'],
-            $routes[0]->middlewareServices
-        );
+    public function testRejectsRouteAttributeOnHandleMethod(): void
+    {
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage(RouteOnHandleMethodHandler::class . '::handle');
 
-        self::assertSame('/base/extra/two', $routes[1]->path);
-        self::assertSame(
-            ['class.middleware', 'second.class.middleware', 'method.two'],
-            $routes[1]->middlewareServices
-        );
+        AttributeRouteExtractorBuilder::create()->extract([RouteOnHandleMethodHandler::class]);
+    }
+
+    public function testRejectsInheritedMethodRouteAttribute(): void
+    {
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage('InheritedMethodRouteParent::list');
+
+        AttributeRouteExtractorBuilder::create()->extract([InheritedMethodRouteHandler::class]);
+    }
+
+    public function testInheritedMethodRouteMessagePointsToUpgradeGuide(): void
+    {
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage('Upgrading to 2.0');
+
+        AttributeRouteExtractorBuilder::create()->extract([InheritedMethodRouteHandler::class]);
+    }
+
+    public function testRejectsMethodRouteOnClassThatIsNotPsr15BeforeNotMiddlewareCheck(): void
+    {
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage(PlainClassWithMethodRoute::class . '::list');
+
+        AttributeRouteExtractorBuilder::create()->extract([PlainClassWithMethodRoute::class]);
+    }
+
+    public function testTrimsClassRouteMiddleware(): void
+    {
+        $routes = AttributeRouteExtractorBuilder::create()->extract([UntrimmedMiddlewareHandler::class]);
+
+        self::assertSame(['x'], $routes[0]->middlewareServices);
     }
 
     public function testThrowsForNonExistentClass(): void
@@ -145,13 +163,14 @@ final class AttributeRouteExtractorTest extends TestCase
         );
     }
 
-    public function testAppliesClassAndMethodModifierAttributesToMethodRoutes(): void
+    public function testAppliesClassAndHandleModifierAttributesToClassRoute(): void
     {
         $extractor = AttributeRouteExtractorBuilder::create();
         $routes    = $extractor->extract([MethodRouteWithClassModifierHandler::class]);
 
         self::assertCount(1, $routes);
         self::assertSame('/method-modifier', $routes[0]->path);
+        self::assertSame('handle', $routes[0]->handlerMethod);
         self::assertSame(
             [
                 'route.middleware',
@@ -166,12 +185,12 @@ final class AttributeRouteExtractorTest extends TestCase
         self::assertSame(1, $routes[0]->defaults['methodOnly']);
     }
 
-    public function testCollectsClassModifierAttributesOnceForMethodRoutes(): void
+    public function testCollectsClassModifierAttributesOnceForRepeatableClassRoutes(): void
     {
         CountingAttributeModifier::$instances = 0;
 
         $extractor = AttributeRouteExtractorBuilder::create();
-        $routes    = $extractor->extract([MultiMethodRouteWithClassModifierHandler::class]);
+        $routes    = $extractor->extract([RepeatableClassRouteWithClassModifierHandler::class]);
 
         self::assertCount(2, $routes);
         self::assertSame(1, CountingAttributeModifier::$instances);
@@ -222,15 +241,6 @@ final class AttributeRouteExtractorTest extends TestCase
         ], $routes[0]->middlewareServices);
         self::assertSame([
             'mappings' => ['query', 'body', 'headers'],
-        ], $routes[0]->defaults);
-    }
-
-    public function testAggregatingModifierIgnoresLegacyDefaultsBeforeMerging(): void
-    {
-        $routes = AttributeRouteExtractorBuilder::create()->extract([LegacyDefaultsAggregatingModifierHandler::class]);
-
-        self::assertSame([
-            'mappings' => ['query', 'body'],
         ], $routes[0]->defaults);
     }
 
@@ -295,124 +305,5 @@ final class AttributeRouteExtractorTest extends TestCase
         $this->expectExceptionMessage('conflicting middleware services');
 
         AttributeRouteExtractorBuilder::create()->extract([ConflictingSpecificationUniqueMiddlewareHandler::class]);
-    }
-
-    public function testAllowsCallableActionClassInCallableMode(): void
-    {
-        $extractor = AttributeRouteExtractorBuilder::create(true);
-        $routes    = $extractor->extract([CallableActionController::class]);
-
-        self::assertCount(1, $routes);
-        self::assertSame('/callable-action', $routes[0]->path);
-        self::assertSame('callable.action', $routes[0]->name);
-        self::assertSame(CallableActionController::class, $routes[0]->handlerService);
-        self::assertSame('index', $routes[0]->handlerMethod);
-    }
-
-    public function testThrowsForCallableActionClassInPsr15Mode(): void
-    {
-        $extractor = AttributeRouteExtractorBuilder::create(false);
-
-        $this->expectException(InvalidMiddlewareClassException::class);
-
-        $extractor->extract([CallableActionController::class]);
-    }
-
-    public function testThrowsForCallableActionWithNonPublicMethodRoute(): void
-    {
-        $extractor = AttributeRouteExtractorBuilder::create(true);
-
-        $this->expectException(InvalidRouteDefinitionException::class);
-        $this->expectExceptionMessage('must be public');
-
-        $extractor->extract([CallableActionPrivateMethod::class]);
-    }
-
-    public function testThrowsForCallableActionWithInvalidMethodSignature(): void
-    {
-        $extractor = AttributeRouteExtractorBuilder::create(true);
-
-        $this->expectException(InvalidRouteDefinitionException::class);
-        $this->expectExceptionMessage('incompatible first parameter');
-
-        $extractor->extract([CallableActionInvalidSignature::class]);
-    }
-
-    public function testThrowsForCallableActionWithInvalidDeclaredReturnType(): void
-    {
-        $extractor = AttributeRouteExtractorBuilder::create(true);
-
-        $this->expectException(InvalidRouteDefinitionException::class);
-        $this->expectExceptionMessage('must declare');
-
-        $extractor->extract([CallableActionInvalidReturnType::class]);
-    }
-
-    public function testThrowsForCallableActionWithInvalidUnionReturnType(): void
-    {
-        $extractor = AttributeRouteExtractorBuilder::create(true);
-
-        $this->expectException(InvalidRouteDefinitionException::class);
-        $this->expectExceptionMessage('must declare');
-
-        $extractor->extract([CallableActionInvalidUnionReturnType::class]);
-    }
-
-    public function testThrowsForCallableActionWithInvalidIntersectionParameter(): void
-    {
-        $extractor = AttributeRouteExtractorBuilder::create(true);
-
-        $this->expectException(InvalidRouteDefinitionException::class);
-        $this->expectExceptionMessage('incompatible first parameter');
-
-        $extractor->extract([CallableActionInvalidIntersectionParameter::class]);
-    }
-
-    public function testAllowsCallableActionWithTrailingOptionalParameter(): void
-    {
-        $routes = AttributeRouteExtractorBuilder::create(true)->extract([CallableActionWithTrailingOptionalParameter::class]);
-
-        self::assertCount(1, $routes);
-        self::assertSame(CallableActionWithTrailingOptionalParameter::class, $routes[0]->handlerService);
-    }
-
-    #[DataProvider('validCallableHandlerParameterClasses')]
-    public function testAllowsCallableActionWithCompatibleHandlerParameter(string $className): void
-    {
-        $routes = AttributeRouteExtractorBuilder::create(true)->extract([$className]);
-
-        self::assertCount(1, $routes);
-        self::assertSame($className, $routes[0]->handlerService);
-    }
-
-    /**
-     * @return iterable<string, array{class-string}>
-     */
-    public static function validCallableHandlerParameterClasses(): iterable
-    {
-        yield 'union handler parameter' => [CallableActionUnionHandlerParameter::class];
-
-        yield 'variadic handler parameter' => [CallableActionVariadicHandlerParameter::class];
-    }
-
-    #[DataProvider('invalidCallableHandlerParameterClasses')]
-    public function testThrowsForCallableActionWithIncompatibleHandlerParameter(string $className): void
-    {
-        $extractor = AttributeRouteExtractorBuilder::create(true);
-
-        $this->expectException(InvalidRouteDefinitionException::class);
-        $this->expectExceptionMessage('incompatible handler parameter');
-
-        $extractor->extract([$className]);
-    }
-
-    /**
-     * @return iterable<string, array{class-string}>
-     */
-    public static function invalidCallableHandlerParameterClasses(): iterable
-    {
-        yield 'optional scalar handler parameter' => [CallableActionInvalidHandlerParameter::class];
-
-        yield 'variadic request-only parameter' => [CallableActionInvalidVariadicHandlerParameter::class];
     }
 }

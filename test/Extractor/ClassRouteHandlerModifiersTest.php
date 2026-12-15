@@ -10,7 +10,6 @@ use ReflectionClass;
 use Sirix\Mezzio\Routing\Attributes\Exception\InvalidRouteDefinitionException;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractor;
 use Sirix\Mezzio\Routing\Attributes\Extractor\ClassEligibilityValidator;
-use Sirix\Mezzio\Routing\Attributes\Extractor\MethodSignatureValidator;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteAttributeReader;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
@@ -21,8 +20,9 @@ use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingHandleDefau
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ConflictingUniqueMiddlewareClassRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\HandleModifierClassRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\InheritedHandleClassRouteHandler;
-use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MethodRoutesWithHandleModifierHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MiddlewareModifierB;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\MixedCaseHandleModifierHandler;
+use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ModifierOnHelperMethodHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\OverriddenHandleClassRouteHandler;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\ProcessModifierClassRouteMiddleware;
 use SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\UniqueMiddlewareClassRouteHandler;
@@ -47,9 +47,29 @@ final class ClassRouteHandlerModifiersTest extends TestCase
     }
 
     #[Test]
-    public function bothInterfacesUseHandleModifiersOnly(): void
+    public function bothInterfacesRejectProcessModifiers(): void
     {
-        self::assertSame(['handle.mw'], $this->route(BothInterfacesClassRouteHandler::class)->middlewareServices);
+        // handle() serves the route, so a modifier on process() would be silently dropped.
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage(BothInterfacesClassRouteHandler::class . '::process');
+
+        $this->route(BothInterfacesClassRouteHandler::class);
+    }
+
+    #[Test]
+    public function handlerMethodNameIsCaseInsensitive(): void
+    {
+        self::assertSame(['handle.mw'], $this->route(MixedCaseHandleModifierHandler::class)->middlewareServices);
+    }
+
+    #[Test]
+    public function modifierOnNonHandlerMethodFails(): void
+    {
+        $this->expectException(InvalidRouteDefinitionException::class);
+        $this->expectExceptionMessage(ModifierOnHelperMethodHandler::class . '::helper');
+        $this->expectExceptionMessage('handle()');
+
+        $this->route(ModifierOnHelperMethodHandler::class);
     }
 
     #[Test]
@@ -87,15 +107,6 @@ final class ClassRouteHandlerModifiersTest extends TestCase
     }
 
     #[Test]
-    public function classWithMethodRoutesIgnoresHandleModifiers(): void
-    {
-        $route = $this->route(MethodRoutesWithHandleModifierHandler::class);
-
-        self::assertSame('/prefix/x', $route->path);
-        self::assertNotContains('handle.mw', $route->middlewareServices);
-    }
-
-    #[Test]
     public function prioritiesOrderClassAndHandlerModifiers(): void
     {
         self::assertSame(['handle.mw', 'class.mw'], $this->route(HandleModifierClassRouteHandler::class, [
@@ -106,7 +117,7 @@ final class ClassRouteHandlerModifiersTest extends TestCase
     #[Test]
     public function directBuildForClassWithoutHandlerMethodKeepsClassModifiers(): void
     {
-        $builder = new RouteDefinitionBuilder(new RouteAttributeReader(), new MethodSignatureValidator(), new RouteDataNormalizer());
+        $builder = new RouteDefinitionBuilder(new RouteAttributeReader(), new RouteDataNormalizer());
 
         /** @var ReflectionClass<object> $reflection */
         $reflection = new ReflectionClass(ClassRouteWithoutHandlerMethod::class);
@@ -122,13 +133,11 @@ final class ClassRouteHandlerModifiersTest extends TestCase
     private function route(string $className, array $priorities = []): RouteDefinition
     {
         $extractor = new AttributeRouteExtractor(
-            new ClassEligibilityValidator(false),
+            new ClassEligibilityValidator(),
             new RouteAttributeReader(),
             new RouteDefinitionBuilder(
                 new RouteAttributeReader(),
-                new MethodSignatureValidator(),
                 new RouteDataNormalizer(),
-                null,
                 $priorities
             )
         );

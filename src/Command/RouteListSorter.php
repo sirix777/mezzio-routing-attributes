@@ -11,6 +11,9 @@ use function is_string;
 use function strtolower;
 use function usort;
 
+/**
+ * @internal
+ */
 final class RouteListSorter
 {
     /**

@@ -23,7 +23,7 @@ if (\in_array($mode, ['tooling', 'without-tooling'], true)) {
     $requirements += [
         'laminas/laminas-cli'            => '^1.15',
         'laminas/laminas-diactoros'      => '^3.8',
-        'laminas/laminas-servicemanager' => '^3.23',
+        'laminas/laminas-servicemanager' => '^4.6',
         'mezzio/mezzio'                  => '^3.13',
         'sirix/mezzio-radixrouter'       => $package['require-dev']['sirix/mezzio-radixrouter'],
         'symfony/console'                => '^6.4 || ^7.0',
@@ -37,8 +37,8 @@ if ('dev-lowest' === $mode) {
 }
 
 if ('tooling' === $mode) {
-    // Tooling 2.13 supports PHP 8.1–8.4 and Router 3, so it has a dedicated job.
-    $requirements['mezzio/mezzio-tooling'] = '~2.13.0';
+    // Tooling 2.15 supports PHP 8.3–8.6 and Router 3/4 (2.14 is the first with Router 4).
+    $requirements['mezzio/mezzio-tooling'] = '~2.15.0';
 }
 $manifest = \json_encode([
     'name'     => 'sirix/routing-attributes-compatibility',

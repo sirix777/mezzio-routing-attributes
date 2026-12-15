@@ -10,22 +10,16 @@ use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
-#[CountingAttributeModifier]
-final class MultiMethodRouteWithClassModifierHandler implements RequestHandlerInterface
+abstract class InheritedMethodRouteParent implements RequestHandlerInterface
 {
     public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }
 
-    #[Get('/counting/first', name: 'counting.first')]
-    public function first(ServerRequestInterface $request): ResponseInterface
-    {
-        throw new RuntimeException('Not implemented in test fixture.');
-    }
-
-    #[Get('/counting/second', name: 'counting.second')]
-    public function second(ServerRequestInterface $request): ResponseInterface
+    // @phpstan-ignore attribute.target (2.0 rejects route attributes on methods; this fixture proves it)
+    #[Get('/x')]
+    public function list(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

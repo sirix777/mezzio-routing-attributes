@@ -10,17 +10,11 @@ use Psr\Http\Message\ServerRequestInterface;
 use Psr\Http\Server\RequestHandlerInterface;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
-final readonly class HttpActions
+#[Get('/optional/:id?', 'http.optional')]
+final readonly class HttpOptionalHandler implements RequestHandlerInterface
 {
-    #[Get('/action', 'http.action', [HttpMiddleware::class])]
-    public function action(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
-    {
-        return $handler->handle($request->withAttribute('action', true))->withHeader('X-Action', 'executed');
-    }
-
-    #[Get('/optional/:id?', 'http.optional')]
     #[HttpModifier]
-    public function optional(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         return new JsonResponse([
             'id'    => $request->getAttribute('id'),

@@ -12,7 +12,15 @@ use function in_array;
 use function is_array;
 use function is_bool;
 use function is_string;
+use function preg_match;
+use function rtrim;
+use function str_replace;
+use function str_starts_with;
+use function trim;
 
+/**
+ * @internal
+ */
 final readonly class DiscoveryConfigParser
 {
     /**
@@ -22,8 +30,7 @@ final readonly class DiscoveryConfigParser
      *     enabled: bool,
      *     paths: list<non-empty-string>,
      *     strategy: 'psr4'|'token',
-     *     psr4Mappings: array<non-empty-string, non-empty-string>,
-     *     psr4FallbackToToken: bool
+     *     psr4Mappings: array<non-empty-string, non-empty-string>
      * }
      */
     public function parse(array $routingAttributesConfig): array
@@ -38,10 +45,14 @@ final readonly class DiscoveryConfigParser
             throw InvalidConfigurationException::invalidDiscoveryEnabled($discoveryEnabled);
         }
 
+        // Checked even when discovery is disabled so a stale key never goes unnoticed.
+        if (is_array($discoveryConfig['psr4'] ?? null) && array_key_exists('fallback_to_token', $discoveryConfig['psr4'])) {
+            throw InvalidConfigurationException::removedIn2('routing_attributes.discovery.psr4.fallback_to_token');
+        }
+
         $normalizedDiscoveryPaths        = [];
         $discoveryStrategy               = RoutingAttributesConfig::DISCOVERY_STRATEGY_TOKEN;
         $normalizedDiscoveryPsr4Mappings = [];
-        $discoveryPsr4FallbackToToken    = true;
 
         if ($discoveryEnabled) {
             $discoveryPaths = $discoveryConfig['paths'] ?? [];
@@ -71,35 +82,42 @@ final readonly class DiscoveryConfigParser
                 throw InvalidConfigurationException::invalidDiscoveryPsr4Type($psr4Config);
             }
 
-            $discoveryPsr4FallbackToToken = $psr4Config['fallback_to_token'] ?? true;
-            if (! is_bool($discoveryPsr4FallbackToToken)) {
-                throw InvalidConfigurationException::invalidDiscoveryPsr4FallbackToToken($discoveryPsr4FallbackToToken);
-            }
-
             $mappings = $psr4Config['mappings'] ?? [];
             if (! is_array($mappings)) {
                 throw InvalidConfigurationException::invalidDiscoveryPsr4MappingsType($mappings);
             }
 
-            foreach ($mappings as $basePath => $namespace) {
-                if (! is_string($basePath) || '' === $basePath) {
-                    throw InvalidConfigurationException::invalidDiscoveryPsr4MappingPath($basePath);
-                }
-
-                if (! is_string($namespace) || '' === $namespace) {
+            $seenPaths = [];
+            foreach ($mappings as $namespace => $path) {
+                if (! is_string($namespace) || '' === trim($namespace, '\\')) {
                     throw InvalidConfigurationException::invalidDiscoveryPsr4MappingNamespace($namespace);
                 }
 
-                $normalizedDiscoveryPsr4Mappings[$basePath] = $namespace;
+                if (! is_string($path) || '' === trim($path, '/\\')) {
+                    throw InvalidConfigurationException::invalidDiscoveryPsr4MappingPath($path);
+                }
+
+                // Same identifier rules as Psr4ClassNameResolver::isValidClassName().
+                if (1 !== preg_match('/^[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*(?:\\\[A-Za-z_\x80-\xff][A-Za-z0-9_\x80-\xff]*)*$/', trim($namespace, '\\'))) {
+                    throw InvalidConfigurationException::invalidDiscoveryPsr4MappingNamespaceFormat($namespace);
+                }
+
+                $normalizedPath = rtrim(str_replace('\\', '/', trim($path)), '/');
+                if (isset($seenPaths[$normalizedPath])) {
+                    throw InvalidConfigurationException::duplicateDiscoveryPsr4MappingPath($seenPaths[$normalizedPath], $namespace, $normalizedPath);
+                }
+
+                $seenPaths[$normalizedPath]                  = $namespace;
+                $normalizedDiscoveryPsr4Mappings[$namespace] = $path;
             }
 
             if (RoutingAttributesConfig::DISCOVERY_STRATEGY_PSR4 === $discoveryStrategy && [] === $normalizedDiscoveryPsr4Mappings) {
                 throw InvalidConfigurationException::missingDiscoveryPsr4Mappings();
             }
-        }
 
-        if (array_key_exists('class_map_cache', $discoveryConfig)) {
-            throw InvalidConfigurationException::removedOption('routing_attributes.discovery.class_map_cache');
+            if (RoutingAttributesConfig::DISCOVERY_STRATEGY_PSR4 === $discoveryStrategy) {
+                $this->assertMappingsOverlapDiscoveryPaths($seenPaths, $normalizedDiscoveryPaths);
+            }
         }
 
         return [
@@ -107,7 +125,27 @@ final readonly class DiscoveryConfigParser
             'paths'               => $normalizedDiscoveryPaths,
             'strategy'            => $discoveryStrategy,
             'psr4Mappings'        => $normalizedDiscoveryPsr4Mappings,
-            'psr4FallbackToToken' => $discoveryPsr4FallbackToToken,
         ];
+    }
+
+    /**
+     * Paths are compared as written, like discovered files, so a mapping that shares no directory with
+     * discovery.paths can never match: typically a 1.x "path => namespace" entry or "./src" against "src".
+     *
+     * @param array<string, string> $mappingPaths   normalized path => namespace
+     * @param list<string>          $discoveryPaths
+     */
+    private function assertMappingsOverlapDiscoveryPaths(array $mappingPaths, array $discoveryPaths): void
+    {
+        foreach ($mappingPaths as $mappingPath => $namespace) {
+            foreach ($discoveryPaths as $discoveryPath) {
+                $discoveryPath = rtrim(str_replace('\\', '/', trim($discoveryPath)), '/');
+                if (str_starts_with($mappingPath . '/', $discoveryPath . '/') || str_starts_with($discoveryPath . '/', $mappingPath . '/')) {
+                    continue 2;
+                }
+            }
+
+            throw InvalidConfigurationException::discoveryPsr4MappingOutsideDiscoveryPaths((string) $namespace, (string) $mappingPath);
+        }
     }
 }

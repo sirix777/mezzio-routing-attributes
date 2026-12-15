@@ -15,7 +15,7 @@ final class Psr4ClassNameResolverTest extends TestCase
     public function testResolvesClassFromMappedPath(): void
     {
         $resolver = new Psr4ClassNameResolver([
-            __DIR__ . '/../Extractor/Fixture' => 'SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\\',
+            'SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\\' => __DIR__ . '/../Extractor/Fixture',
         ]);
 
         $resolved = $resolver->resolve(__DIR__ . '/../Extractor/Fixture/PingHandler.php');
@@ -26,7 +26,7 @@ final class Psr4ClassNameResolverTest extends TestCase
     public function testReturnsNullForFileOutsideMappings(): void
     {
         $resolver = new Psr4ClassNameResolver([
-            __DIR__ . '/../Extractor/Fixture' => 'SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\\',
+            'SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\\' => __DIR__ . '/../Extractor/Fixture',
         ]);
 
         $resolved = $resolver->resolve(__DIR__ . '/DiscoveryClassMapResolverTest.php');
@@ -37,7 +37,7 @@ final class Psr4ClassNameResolverTest extends TestCase
     public function testHandlesBackslashPathMapping(): void
     {
         $resolver = new Psr4ClassNameResolver([
-            str_replace('/', '\\', __DIR__ . '/../Extractor/Fixture') => 'SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture',
+            'SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture' => str_replace('/', '\\', __DIR__ . '/../Extractor/Fixture'),
         ]);
 
         $resolved = $resolver->resolve(__DIR__ . '/../Extractor/Fixture/PingHandler.php');
@@ -48,7 +48,7 @@ final class Psr4ClassNameResolverTest extends TestCase
     public function testIgnoresNonPhpFiles(): void
     {
         $resolver = new Psr4ClassNameResolver([
-            __DIR__ . '/../Extractor/Fixture' => 'SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\\',
+            'SirixTest\Mezzio\Routing\Attributes\Extractor\Fixture\\' => __DIR__ . '/../Extractor/Fixture',
         ]);
 
         self::assertNull($resolver->resolve(__DIR__ . '/../Extractor/Fixture/PingHandler.txt'));

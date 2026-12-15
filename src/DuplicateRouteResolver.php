@@ -13,6 +13,9 @@ use function array_map;
 use function implode;
 use function strtoupper;
 
+/**
+ * @internal
+ */
 final readonly class DuplicateRouteResolver
 {
     public const string STRATEGY_THROW  = 'throw';

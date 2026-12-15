@@ -10,13 +10,12 @@ use Psr\Http\Server\RequestHandlerInterface;
 use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
-final class CallableActionVariadicHandlerParameter
+final class RouteOnHandleMethodHandler implements RequestHandlerInterface
 {
-    #[Get('/variadic-handler-parameter', name: 'callable.variadic-handler-parameter')]
-    public function index(RequestHandlerInterface|ServerRequestInterface ...$arguments): ResponseInterface
+    // @phpstan-ignore attribute.target (2.0 rejects route attributes on methods; this fixture proves it)
+    #[Get('/x')]
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
-        unset($arguments);
-
         throw new RuntimeException('Not implemented in test fixture.');
     }
 }

@@ -26,6 +26,7 @@ use Sirix\Mezzio\Routing\Attributes\Factory\CompiledRouteRegistrarCacheFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\DiscoveryClassMapResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\DuplicateRouteResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\MiddlewarePipelineFactoryFactory;
+use Sirix\Mezzio\Routing\Attributes\Factory\RouteDefinitionResolverFactory;
 
 final readonly class ConfigProvider
 {
@@ -44,9 +45,7 @@ final readonly class ConfigProvider
         ];
 
         if ($consolePolicy->canRegisterConsoleConfig()) {
-            $config['laminas-cli'] = $this->getConsoleConfig(
-                $consolePolicy->shouldRegisterMezzioRoutesListAlias()
-            );
+            $config['laminas-cli'] = $this->getConsoleConfig();
         }
 
         return $config;
@@ -67,9 +66,7 @@ final readonly class ConfigProvider
                 MiddlewarePipelineFactory::class          => MiddlewarePipelineFactoryFactory::class,
                 DuplicateRouteResolver::class             => DuplicateRouteResolverFactory::class,
                 RouteRegistrarCacheInterface::class       => CompiledRouteRegistrarCacheFactory::class,
-            ],
-            'invokables' => [
-                ServiceMiddlewareResolver::class => ServiceMiddlewareResolver::class,
+                RouteDefinitionResolver::class            => RouteDefinitionResolverFactory::class,
             ],
             'aliases'    => [
                 AttributeRouteExtractorInterface::class => AttributeRouteExtractor::class,
@@ -99,21 +96,13 @@ final readonly class ConfigProvider
     /**
      * @return array{commands: array<string, class-string>}
      */
-    public function getConsoleConfig(bool $registerMezzioAlias = false): array
+    public function getConsoleConfig(): array
     {
-        $commands = [
-            'routing-attributes:routes:list'  => ListRoutesCommand::class,
-            'routing-attributes:cache:clear'  => ClearRouteCacheCommand::class,
-            'routing-attributes:cache:warmup' => WarmRouteCacheCommand::class,
-        ];
-
-        if ($registerMezzioAlias) {
-            $commands['mezzio:routes:list'] = ListRoutesCommand::class;
-        }
-
         return [
             'commands' => [
-                ...$commands,
+                'routing-attributes:routes:list'  => ListRoutesCommand::class,
+                'routing-attributes:cache:clear'  => ClearRouteCacheCommand::class,
+                'routing-attributes:cache:warmup' => WarmRouteCacheCommand::class,
             ],
         ];
     }

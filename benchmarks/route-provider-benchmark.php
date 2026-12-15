@@ -14,7 +14,6 @@ use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractor;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractorInterface;
 use Sirix\Mezzio\Routing\Attributes\Extractor\ClassEligibilityValidator;
-use Sirix\Mezzio\Routing\Attributes\Extractor\MethodSignatureValidator;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteAttributeReader;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
@@ -22,7 +21,9 @@ use Sirix\Mezzio\Routing\Attributes\Factory\CompiledRouteRegistrarCacheFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\DiscoveryClassMapResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\DuplicateRouteResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\Factory\MiddlewarePipelineFactoryFactory;
+use Sirix\Mezzio\Routing\Attributes\Factory\RouteDefinitionResolverFactory;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use SirixTest\Mezzio\Routing\Attributes\Benchmark\Fixture\PingHandler as DiscoveredPingHandler;
 use SirixTest\Mezzio\Routing\Attributes\Benchmark\Fixture\PingRequestHandler as DiscoveredPingRequestHandler;
@@ -212,11 +213,10 @@ function createBenchmarkExtractor(): AttributeRouteExtractor
     $attributeReader = new RouteAttributeReader();
 
     return new AttributeRouteExtractor(
-        new ClassEligibilityValidator(false),
+        new ClassEligibilityValidator(),
         $attributeReader,
         new RouteDefinitionBuilder(
             $attributeReader,
-            new MethodSignatureValidator(),
             new RouteDataNormalizer()
         )
     );
@@ -244,6 +244,7 @@ function runProvider(array $config): array
     $container->set(RouteRegistrarCacheInterface::class, (new CompiledRouteRegistrarCacheFactory())($container));
     $container->set(DuplicateRouteResolver::class, (new DuplicateRouteResolverFactory())($container));
     $container->set(DiscoveredClassesResolverInterface::class, (new DiscoveryClassMapResolverFactory())($container));
+    $container->set(RouteDefinitionResolver::class, (new RouteDefinitionResolverFactory())($container));
     $container->set(MiddlewarePipelineFactory::class, (new MiddlewarePipelineFactoryFactory())($container));
 
     $provider = (new AttributeRouteProviderFactory())($container);
@@ -381,9 +382,8 @@ $discoveryPsr4Config['routing_attributes']['cache']['file'] = $discoveryPsr4Rout
 $discoveryPsr4Config['routing_attributes']['discovery']['strategy'] = 'psr4';
 $discoveryPsr4Config['routing_attributes']['discovery']['psr4'] = [
     'mappings' => [
-        $discoveryPath => 'SirixTest\\Mezzio\\Routing\\Attributes\\Benchmark\\Fixture\\',
+        'SirixTest\\Mezzio\\Routing\\Attributes\\Benchmark\\Fixture\\' => $discoveryPath,
     ],
-    'fallback_to_token' => true,
 ];
 
 if (file_exists($discoveryPsr4RouteCacheFile)) {

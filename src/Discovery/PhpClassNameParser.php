@@ -18,9 +18,13 @@ use const T_WHITESPACE;
 
 use function count;
 use function file_get_contents;
+use function in_array;
 use function is_array;
 use function token_get_all;
 
+/**
+ * @internal
+ */
 final class PhpClassNameParser
 {
     /**
@@ -45,7 +49,10 @@ final class PhpClassNameParser
             }
 
             if (T_NAMESPACE === $token[0]) {
-                $namespace = $this->readNamespace($tokens, $index);
+                // `namespace:` as a named argument is the same token; only a name or `{` starts a declaration.
+                if ($this->isNamespaceDeclaration($tokens, $index)) {
+                    $namespace = $this->readNamespace($tokens, $index);
+                }
 
                 continue;
             }
@@ -76,6 +83,24 @@ final class PhpClassNameParser
         }
 
         return $classes;
+    }
+
+    /**
+     * @param list<array{int, string, int}|int|string> $tokens
+     */
+    private function isNamespaceDeclaration(array $tokens, int $index): bool
+    {
+        $count = count($tokens);
+        for ($cursor = $index + 1; $cursor < $count; ++$cursor) {
+            $token = $tokens[$cursor];
+            if (is_array($token) && in_array($token[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)) {
+                continue;
+            }
+
+            return '{' === $token || (is_array($token) && (T_STRING === $token[0] || T_NAME_QUALIFIED === $token[0]));
+        }
+
+        return false;
     }
 
     /**

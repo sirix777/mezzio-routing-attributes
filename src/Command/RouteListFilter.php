@@ -14,6 +14,9 @@ use function str_starts_with;
 use function stripos;
 use function strtoupper;
 
+/**
+ * @internal
+ */
 final readonly class RouteListFilter
 {
     public function __construct(private RouteMiddlewareDisplayResolver $middlewareDisplayResolver) {}

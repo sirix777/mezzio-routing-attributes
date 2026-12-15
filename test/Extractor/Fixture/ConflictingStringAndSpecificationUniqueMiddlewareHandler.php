@@ -11,16 +11,11 @@ use RuntimeException;
 use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 
 #[ConflictingUniqueMiddlewareModifier('request.mapper', 'mapper')]
+#[Get('/conflicting-string-and-specification', name: 'conflicting.string.and.specification')]
 final class ConflictingStringAndSpecificationUniqueMiddlewareHandler implements RequestHandlerInterface
 {
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        throw new RuntimeException('Not implemented in test fixture.');
-    }
-
-    #[Get('/conflicting-string-and-specification', name: 'conflicting.string.and.specification')]
     #[ConflictingUniqueMiddlewareModifier('request.mapper', 'mapper', 'mapper.factory')]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

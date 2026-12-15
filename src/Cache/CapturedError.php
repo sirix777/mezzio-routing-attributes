@@ -8,6 +8,9 @@ use function restore_error_handler;
 use function set_error_handler;
 
 /** @internal */
+/**
+ * @internal
+ */
 final class CapturedError
 {
     /**

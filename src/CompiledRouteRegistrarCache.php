@@ -17,6 +17,9 @@ use Throwable;
 use function count;
 use function is_file;
 
+/**
+ * @internal
+ */
 final readonly class CompiledRouteRegistrarCache implements RouteRegistrarCacheInterface
 {
     public function __construct(

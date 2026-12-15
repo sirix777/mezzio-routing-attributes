@@ -13,6 +13,9 @@ use function is_file;
 use function is_string;
 use function unlink;
 
+/**
+ * @internal
+ */
 final class ClearRouteCacheCommand extends Command
 {
     private const string HELP = <<<'EOT'

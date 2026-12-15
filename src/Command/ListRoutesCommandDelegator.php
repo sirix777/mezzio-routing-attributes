@@ -7,6 +7,9 @@ namespace Sirix\Mezzio\Routing\Attributes\Command;
 use Psr\Container\ContainerInterface;
 use Sirix\Mezzio\Routing\Attributes\Config\RoutingAttributesConfig;
 
+/**
+ * @internal
+ */
 final class ListRoutesCommandDelegator
 {
     public function __invoke(ContainerInterface $container, string $name, callable $callback): object

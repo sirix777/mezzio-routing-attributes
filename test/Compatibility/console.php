@@ -123,7 +123,7 @@ try {
             $container = container($withTooling, $override);
             $config    = $container->get('config');
             check(ListRoutesCommand::class === $config['laminas-cli']['commands']['routing-attributes:routes:list'], 'Package command missing');
-            check($config['laminas-cli']['commands']['mezzio:routes:list'] === ($withTooling ? UpstreamCommand::class : ListRoutesCommand::class), 'Unexpected upstream alias');
+            check(! $withTooling ? ! isset($config['laminas-cli']['commands']['mezzio:routes:list']) : UpstreamCommand::class === $config['laminas-cli']['commands']['mezzio:routes:list'], 'Unexpected upstream alias');
             $command = $container->get($service);
             check($command instanceof Command, 'Command factory failed');
             check($command instanceof ListRoutesCommand === ($override || ListRoutesCommand::class === $service), 'Override policy failed');
@@ -132,7 +132,7 @@ try {
                 $source = (new ReflectionClass($loader))->getFileName();
                 check(is_string($source) && str_contains($source, 'vendor/mezzio/mezzio-tooling/'), 'Real Tooling config loader was not used');
             }
-            $tester  = new CommandTester($command);
+            $tester  = new CommandTester($command); // @phpstan-ignore argument.type (optional mezzio-tooling command is unknown to PHPStan)
             $options = [
                 '--format' => 'table' === $format ? 'table' : 'json',
             ];

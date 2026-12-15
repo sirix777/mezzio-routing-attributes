@@ -9,6 +9,8 @@ use Sirix\Mezzio\Routing\Contracts\MiddlewareSpecification;
 final readonly class RouteDefinition
 {
     /**
+     * @internal read the properties; instances come from RouteDefinitionResolver::resolve()
+     *
      * @param non-empty-string                               $path
      * @param null|list<non-empty-string>                    $methods
      * @param non-empty-string                               $handlerService

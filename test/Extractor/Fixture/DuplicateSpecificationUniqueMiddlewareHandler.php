@@ -13,18 +13,13 @@ use Sirix\Mezzio\Routing\Attributes\Attribute\Get;
 #[ConflictingUniqueMiddlewareModifier('request.mapper', 'mapper', 'mapper.factory', [
     'mode' => 'strict',
 ])]
+#[Get('/duplicate-specification', name: 'duplicate.specification')]
 final class DuplicateSpecificationUniqueMiddlewareHandler implements RequestHandlerInterface
 {
-    public function handle(ServerRequestInterface $request): ResponseInterface
-    {
-        throw new RuntimeException('Not implemented in test fixture.');
-    }
-
-    #[Get('/duplicate-specification', name: 'duplicate.specification')]
     #[ConflictingUniqueMiddlewareModifier('request.mapper', 'mapper', 'mapper.factory', [
         'mode' => 'strict',
     ])]
-    public function index(ServerRequestInterface $request): ResponseInterface
+    public function handle(ServerRequestInterface $request): ResponseInterface
     {
         throw new RuntimeException('Not implemented in test fixture.');
     }

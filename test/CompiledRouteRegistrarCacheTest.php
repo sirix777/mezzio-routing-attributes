@@ -842,10 +842,10 @@ final class CompiledRouteRegistrarCacheTest extends TestCase
                 return $handler->handle($request);
             }
         };
-        $handlerService        = new readonly class($response) {
+        $handlerService        = new readonly class($response) implements RequestHandlerInterface {
             public function __construct(private ResponseInterface $response) {}
 
-            public function index(ServerRequestInterface $request, RequestHandlerInterface $handler): ResponseInterface
+            public function handle(ServerRequestInterface $request): ResponseInterface
             {
                 return $this->response;
             }

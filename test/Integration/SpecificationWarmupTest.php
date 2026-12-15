@@ -23,12 +23,12 @@ use Sirix\Mezzio\Routing\Attributes\Discovery\NullDiscoveredClassesResolver;
 use Sirix\Mezzio\Routing\Attributes\DuplicateRouteResolver;
 use Sirix\Mezzio\Routing\Attributes\Extractor\AttributeRouteExtractor;
 use Sirix\Mezzio\Routing\Attributes\Extractor\ClassEligibilityValidator;
-use Sirix\Mezzio\Routing\Attributes\Extractor\MethodSignatureValidator;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteAttributeReader;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDataNormalizer;
 use Sirix\Mezzio\Routing\Attributes\Extractor\RouteDefinitionBuilder;
 use Sirix\Mezzio\Routing\Attributes\MiddlewarePipelineFactory;
 use Sirix\Mezzio\Routing\Attributes\RouteCacheWarmer;
+use Sirix\Mezzio\Routing\Attributes\RouteDefinitionResolver;
 use Sirix\Mezzio\Routing\Attributes\ServiceMiddlewareResolver;
 use Sirix\Mezzio\Routing\Contracts\Exception\InvalidMiddlewareSpecificationException;
 use Sirix\Mezzio\Routing\Contracts\MiddlewareFactoryInterface;
@@ -50,9 +50,9 @@ final class SpecificationWarmupTest extends TestCase
     {
         $file      = sys_get_temp_dir() . '/specification-alias-' . uniqid('', true) . '.php';
         $extractor = new AttributeRouteExtractor(
-            new ClassEligibilityValidator(false),
+            new ClassEligibilityValidator(),
             new RouteAttributeReader(),
-            new RouteDefinitionBuilder(new RouteAttributeReader(), new MethodSignatureValidator(), new RouteDataNormalizer())
+            new RouteDefinitionBuilder(new RouteAttributeReader(), new RouteDataNormalizer())
         );
         $cache  = new CompiledRouteRegistrarCache($file, new RouteCacheGenerator(), new RouteCacheStorage(), new RouteCacheLoader());
         $config = RoutingAttributesConfig::fromRootConfig([
@@ -60,7 +60,11 @@ final class SpecificationWarmupTest extends TestCase
                 'classes' => [FactoryModifierHandler::class],
             ],
         ]);
-        $warmer     = new RouteCacheWarmer($config, $extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $cache);
+        $warmer     = new RouteCacheWarmer(
+            $config,
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $config->classes),
+            $cache
+        );
         $container  = $this->createMock(ContainerInterface::class);
         $factory    = $this->createMock(MiddlewareFactoryInterface::class);
         $middleware = $this->createMock(MiddlewareInterface::class);
@@ -102,9 +106,9 @@ final class SpecificationWarmupTest extends TestCase
     {
         $file      = sys_get_temp_dir() . '/specification-' . uniqid('', true) . '.php';
         $extractor = new AttributeRouteExtractor(
-            new ClassEligibilityValidator(false),
+            new ClassEligibilityValidator(),
             new RouteAttributeReader(),
-            new RouteDefinitionBuilder(new RouteAttributeReader(), new MethodSignatureValidator(), new RouteDataNormalizer())
+            new RouteDefinitionBuilder(new RouteAttributeReader(), new RouteDataNormalizer())
         );
         $cache     = new CompiledRouteRegistrarCache($file, new RouteCacheGenerator(), new RouteCacheStorage(), new RouteCacheLoader());
         $config    = RoutingAttributesConfig::fromRootConfig([
@@ -112,7 +116,11 @@ final class SpecificationWarmupTest extends TestCase
                 'classes' => [FactoryModifierHandler::class],
             ],
         ]);
-        $warmer    = new RouteCacheWarmer($config, $extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $cache);
+        $warmer    = new RouteCacheWarmer(
+            $config,
+            new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), $config->classes),
+            $cache
+        );
         $command   = new CommandTester(new WarmRouteCacheCommand($warmer, $file));
         $container = $this->createMock(ContainerInterface::class);
         $container->expects(self::never())->method('get');
@@ -131,9 +139,7 @@ final class SpecificationWarmupTest extends TestCase
             self::assertStringContainsString('factory', $command->getDisplay());
             self::assertSame($previous, file_get_contents($file));
             $provider = new AttributeRouteProvider(
-                $extractor,
-                [FactoryModifierHandler::class],
-                new DuplicateRouteResolver('throw'),
+                new RouteDefinitionResolver($extractor, new DuplicateRouteResolver('throw'), new NullDiscoveredClassesResolver(), [FactoryModifierHandler::class]),
                 $pipeline,
                 new NullRouteRegistrarCache()
             );
